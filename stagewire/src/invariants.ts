@@ -1,6 +1,7 @@
 import type { Patch } from 'immer';
 import type { Project } from './types.ts';
 import { ID_PATTERN } from './ids.ts';
+import { checkAssignments } from './location.ts';
 
 /**
  * Niezmienniki strukturalne (DOMAIN-MODEL §6). Naruszenie = błąd programistyczny:
@@ -122,6 +123,7 @@ export function checkInvariants(p: Project): string[] {
   for (const vid of Object.keys(p.views ?? {})) checkView(p, vid, v);
   checkCabinets(p, v);
   checkRooms(p, v);
+  checkAssignments(p, v);
   return v;
 }
 
@@ -165,6 +167,7 @@ export function checkInvariantsIncremental(prev: Project, next: Project, patches
   }
   const v: string[] = [];
   if (structTouched) { checkCabinets(next, v); checkRooms(next, v); }
+  if (structTouched || inst.size || plc.size) checkAssignments(next, v);
   for (const [name, id] of added) checkIdAdded(next, name, id, v);
 
   // definicje → ich własne sprawdzenie + przypięte instancje

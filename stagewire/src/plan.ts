@@ -1,5 +1,6 @@
 import type { Project, Id } from './types.ts';
 import { CommandError, type Mutator } from './store.ts';
+import { clearAssignment, keepRoom } from './location.ts';
 import { newId } from './ids.ts';
 import { dropPassagesOf, shiftPassagesOf } from './passage.ts';
 import { U_MM, rackFit, type Mount } from './racks.ts';
@@ -217,6 +218,7 @@ export const plan = {
       if (!d.spaces?.[id]) throw new CommandError(`Brak sali ${id}`);
       for (const [k, pl] of Object.entries<any>(d.placements ?? {})) if (pl.spaceId === id) { if (pl.targetKind === 'stageObject' && d.stageObjects) delete d.stageObjects[pl.targetId]; delete d.placements![k]; }
       dropPassagesOf(d as Project, id);
+      for (const k of ['equipment', 'racks', 'cabinets'] as const) for (const o of Object.values<any>((d as any)[k] ?? {})) if (o.assignedSpaceId === id) delete o.assignedSpaceId;
       delete d.spaces[id];
     };
   },
@@ -237,6 +239,7 @@ export const plan = {
       if (!d.spaces?.[spaceId]) throw new CommandError(`Brak sali ${spaceId}`);
       if (z !== undefined && !(z >= -10_000 && z <= 100_000)) throw new CommandError('Wysokość poza zakresem');
       const k = placementKey(instanceId), cur = (d.placements ??= {})[k]; notLocked(cur);
+      clearAssignment(d as Project, instanceId);
       d.placements[k] = { spaceId, targetKind: 'equipment', targetId: instanceId, position: { x: Math.round(x), y: Math.round(y), z: Math.round(z ?? cur?.position?.z ?? 0) }, rotationDeg: rotationDeg ?? cur?.rotationDeg ?? 0 };
     };
   },
@@ -249,6 +252,7 @@ export const plan = {
       if (!d.spaces?.[spaceId]) throw new CommandError(`Brak sali ${spaceId}`);
       if (z !== undefined && !(z >= -10_000 && z <= 100_000)) throw new CommandError('Wysokość poza zakresem');
       const k = rackPlacementKey(rackId), cur = (d.placements ??= {})[k]; notLocked(cur);
+      clearAssignment(d as Project, rackId);
       d.placements[k] = { spaceId, targetKind: isStageId(rackId) ? 'stageObject' : isCabId(rackId) ? 'cabinet' : 'rack', targetId: rackId, position: { x: Math.round(x), y: Math.round(y), z: Math.round(z ?? cur?.position?.z ?? 0) }, rotationDeg: rotationDeg ?? cur?.rotationDeg ?? 0 };
     };
   },
@@ -259,7 +263,7 @@ export const plan = {
     };
   },
   unplaceRack(rackId: Id): Mutator {
-    return (d) => { if (d.placements) { notLocked(d.placements[rackPlacementKey(rackId)]); delete d.placements[rackPlacementKey(rackId)]; } };
+    return (d) => { if (d.placements) { const pl = d.placements[rackPlacementKey(rackId)]; notLocked(pl); delete d.placements[rackPlacementKey(rackId)]; keepRoom(d as Project, rackId, pl?.spaceId); } };
   },
   rotate(instanceId: Id, deltaDeg: number): Mutator {
     return (d) => {
@@ -268,7 +272,7 @@ export const plan = {
     };
   },
   unplace(instanceId: Id): Mutator {
-    return (d) => { if (d.placements) { notLocked(d.placements[placementKey(instanceId)]); delete d.placements[placementKey(instanceId)]; } };
+    return (d) => { if (d.placements) { const pl = d.placements[placementKey(instanceId)]; notLocked(pl); delete d.placements[placementKey(instanceId)]; keepRoom(d as Project, instanceId, pl?.spaceId); } };
   },
   /** Blokada położenia: zablokowany obiekt nie da się przesunąć, obrócić ani zdjąć z planu (także przez przypadkowe przeciągnięcie). */
   setLocked(targetIds: Id[], locked: boolean): Mutator {

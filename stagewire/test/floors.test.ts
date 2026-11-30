@@ -48,7 +48,7 @@ describe('piętra', () => {
     expect(s.state.spaces!.spc_r.floorId).toBeUndefined();
     expect(s.state.floors).toBeUndefined();
   });
-  it.todo('usunięcie piętra zostawia przypisania obiektów do jego sal');
+  // przypisania obiektów do sal usuniętego piętra: test/location.test.ts
 
   it('setSpaceFloor ustawia i usuwa piętro sali', () => {
     const s = mk();

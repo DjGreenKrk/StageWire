@@ -114,7 +114,7 @@
     "cabinet": {
       "type": "object",
       "required": ["name", "widthMm", "heightMm", "rows", "modules"],
-      "properties": {
+      "properties": { "assignedSpaceId": { "$ref": "#/$defs/id" },
         "name": { "type": "string", "minLength": 1 },
         "widthMm": { "type": "number", "minimum": 50 },
         "heightMm": { "type": "number", "minimum": 50 },
@@ -131,7 +131,7 @@
     "rack": {
       "type": "object",
       "required": ["name", "units"],
-      "properties": {
+      "properties": { "assignedSpaceId": { "$ref": "#/$defs/id" },
         "name": { "type": "string", "minLength": 1 },
         "units": { "type": "integer", "minimum": 1, "maximum": 60 },
         "widthIn": { "type": "number" },
@@ -147,6 +147,7 @@
         "definitionRevision": { "type": "integer", "minimum": 1 },
         "name": { "type": "string" },
         "zoneId": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "assignedSpaceId": { "$ref": "#/$defs/id" },
         "supply": { "enum": ["owned", "rental", "client", "unknown"] },
         "portOverrides": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" } },
         "din": {
