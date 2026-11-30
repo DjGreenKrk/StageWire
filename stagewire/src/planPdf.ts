@@ -1,7 +1,8 @@
 import type { Project } from './types.ts';
 import { planDrawList, signalLegend, type DrawList, type Prim } from './render/drawlist.ts';
 import { exportPlanPdf, type PdfFonts } from './render/pdfExport.ts';
-import { spaceSize, inPlacedHolder, effectivePosition, rackFootprint } from './plan.ts';
+import { spaceSize, inPlacedHolder, effectivePosition, rackFootprint, hasOutline, firstDrawnSpace, NO_OUTLINE } from './plan.ts';
+import { CommandError } from './store.ts';
 
 /** Papier poziomy, mm. */
 export const PAPERS: Record<string, [number, number]> = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594] };
@@ -60,7 +61,8 @@ function labelPrims(entries: PlanEntry[], scale: number): { prims: Prim[]; hidde
 
 /** Plan sali do PDF w skali: obrys, urządzenia, trasy, kable (opcjonalnie), etykiety bez nakładania, tabliczka. */
 export async function planPdf(p: Project, o: PlanPdfOptions): Promise<PlanPdfResult> {
-  const withContent = Object.keys(p.spaces ?? {}).find((id) => Object.values<any>(p.placements ?? {}).some((x) => x.spaceId === id)), sid = o.spaceId && p.spaces?.[o.spaceId] ? o.spaceId : withContent ?? Object.keys(p.spaces ?? {})[0], sz = sid ? spaceSize(p, sid) : undefined;
+  if (o.spaceId && p.spaces?.[o.spaceId] && !hasOutline(p, o.spaceId)) throw new CommandError(NO_OUTLINE);
+  const withContent = Object.keys(p.spaces ?? {}).find((id) => hasOutline(p, id) && Object.values<any>(p.placements ?? {}).some((x) => x.spaceId === id)), sid = o.spaceId && p.spaces?.[o.spaceId] ? o.spaceId : withContent ?? firstDrawnSpace(p), sz = sid ? spaceSize(p, sid) : undefined;
   const [pw, ph] = PAPERS[o.paper] ?? PAPERS.A3;
   const scale = o.scale ?? (sz ? autoScale(sz.widthMm, sz.depthMm, String(o.paper)) : 100);
   const base = planDrawList(p, { cables: o.cables, labels: false, spaceId: sid, bySignal: !!o.color });

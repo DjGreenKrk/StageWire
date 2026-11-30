@@ -5,7 +5,7 @@ import { planDrawList, C, type DrawList } from '../src/render/drawlist.ts';
 import { estimateLengths, applyEstimates, DEFAULT_SLACK_MM } from '../src/lengths.ts';
 import { routeCmd, routesOf, routeLength, routeHeight } from '../src/routes.ts';
 import { newId } from '../src/ids.ts';
-import { plan, effectivePosition, inPlacedHolder, placementKey, rackPlacementKey, rackFootprint, spaceSize, snap, newSpaceId, polygonProblem, polygonArea, isRectBoundary, spaceOrigin, pointInPolygon, floorLevel, byDrawOrder } from '../src/plan.ts';
+import { plan, effectivePosition, inPlacedHolder, placementKey, rackPlacementKey, rackFootprint, spaceSize, snap, newSpaceId, polygonProblem, polygonArea, isRectBoundary, spaceOrigin, pointInPolygon, floorLevel, byDrawOrder, hasOutline } from '../src/plan.ts';
 import { buildScene, type Box3 } from '../src/view3d.ts';
 import { underlayCmd, underlaysOf, imageToWorld } from '../src/underlay.ts';
 import { drawUnderlays } from './underlayDraw.ts';
@@ -72,10 +72,12 @@ export function createPlan(ctx: PlanCtx) {
   const toWorld = (sx: number, sy: number): [number, number] => [(sx - W / 2) / cam.zoom + cam.x, cam.y - (sy - H / 2) / cam.zoom];
   const toScreen = (wx: number, wy: number): [number, number] => [(wx - cam.x) * cam.zoom + W / 2, -(wy - cam.y) * cam.zoom + H / 2];
   let activeId: string | undefined; // aktywna sala: współrzędne planu i edycji są lokalne dla niej, pozostałe sale rysują się z przesunięciem
-  const spaceId = (): string | undefined => { const ids = Object.keys(store.state.spaces ?? {}); return activeId && ids.includes(activeId) ? activeId : ids[0]; };
+  // sala bez obrysu (ADR-067) nie może być aktywna: plan nie ma czego w niej pokazać
+  const spaceId = (): string | undefined => { const ids = Object.keys(store.state.spaces ?? {}).filter((id) => hasOutline(store.state, id)); return activeId && ids.includes(activeId) ? activeId : ids[0]; };
   /** Zmienia aktywną salę; widok zostaje w tym samym miejscu ekranu (kamera jest we współrzędnych aktywnej sali). */
   function setActive(id: string | undefined) {
     const old = spaceId(); if (!id || id === old || !store.state.spaces?.[id]) return;
+    if (!hasOutline(store.state, id)) { ctx.say(`Sala „${store.state.spaces[id].name}” nie ma jeszcze obrysu. Rysowanie obrysu istniejącej sali dojdzie w kolejnym etapie.`); refresh(); return; }
     const o0 = old ? spaceOrigin(store.state, old) : [0, 0], o1 = spaceOrigin(store.state, id);
     cam.x -= o1[0] - o0[0]; cam.y -= o1[1] - o0[1]; activeId = id;
     selRoute = undefined; selRack = undefined; selVertex = undefined; ctx.select(undefined); ctx.changed(); refresh();
@@ -83,7 +85,7 @@ export function createPlan(ctx: PlanCtx) {
   /** Inna sala pod punktem ekranu (do przełączania kliknięciem w jej obrys). */
   function roomAt(sx: number, sy: number): string | undefined {
     const [wx, wy] = toWorld(sx, sy), act = spaceId(), ao = act ? spaceOrigin(store.state, act) : [0, 0];
-    for (const [id, sp] of Object.entries<any>(store.state.spaces ?? {})) { if (id === act) continue; const o = spaceOrigin(store.state, id); if (pointInPolygon([wx - (o[0] - ao[0]), wy - (o[1] - ao[1])], sp.boundary)) return id; }
+    for (const [id, sp] of Object.entries<any>(store.state.spaces ?? {})) { if (id === act || !hasOutline(store.state, id)) continue; const o = spaceOrigin(store.state, id); if (pointInPolygon([wx - (o[0] - ao[0]), wy - (o[1] - ao[1])], sp.boundary)) return id; }
     return undefined;
   }
   /** Rack albo szafa DIN: duże obiekty stawiane na planie razem z zamontowanym w nich osprzętem. */
@@ -110,7 +112,7 @@ export function createPlan(ctx: PlanCtx) {
   function fitAll() {
     const act = spaceId(), ao = act ? spaceOrigin(store.state, act) : [0, 0];
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const [id, sp] of Object.entries<any>(store.state.spaces ?? {})) { const o = spaceOrigin(store.state, id); for (const q of sp.boundary as number[][]) { const x = q[0] + o[0] - ao[0], y = q[1] + o[1] - ao[1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+    for (const [id, sp] of Object.entries<any>(store.state.spaces ?? {})) { const o = spaceOrigin(store.state, id); for (const q of (sp.boundary ?? []) as number[][]) { const x = q[0] + o[0] - ao[0], y = q[1] + o[1] - ao[1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
     for (const [, u] of underlaysOf(store.state)) if (u.visible) for (const [px, py] of [[0, 0], [u.widthPx, 0], [u.widthPx, u.heightPx], [0, u.heightPx]]) { const w = imageToWorld(u, px, py), x = w[0] - ao[0], y = w[1] - ao[1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (!Number.isFinite(x0)) return;
     const L = 250, R = 270, T = topInset(), B = 50; cam.zoom = Math.min((W - L - R) / Math.max(x1 - x0, 1), (H - T - B) / Math.max(y1 - y0, 1), 2);
@@ -632,7 +634,7 @@ export function createPlan(ctx: PlanCtx) {
   function updateBar() {
     const rp = document.getElementById('b-rackput') as HTMLButtonElement, ur = unplacedBig().length;
     const rooms = Object.entries<any>(store.state.spaces ?? {}), act = spaceId();
-    roomSel.style.display = rooms.length > 1 ? 'inline-block' : 'none'; roomSel.innerHTML = rooms.map(([id, s]) => `<option value="${id}"${id === act ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+    roomSel.style.display = rooms.length > 1 ? 'inline-block' : 'none'; roomSel.innerHTML = rooms.map(([id, s]) => `<option value="${id}"${id === act ? ' selected' : ''}>${esc(s.name)}${hasOutline(store.state, id) ? '' : ' (bez obrysu)'}</option>`).join('');
     { const lb = document.getElementById('b-lock') as HTMLButtonElement, so = Object.values<any>(store.state.placements ?? {}).filter((x) => x.targetKind === 'stageObject' && x.spaceId === act); lb.textContent = so.length && so.every((x) => x.locked) ? 'Odblokuj' : 'Zablokuj'; lb.disabled = !so.length; }
     unplUi.refresh();
     rp.textContent = ur ? `Postaw rack/szafę (${ur})` : 'Postaw rack/szafę'; rp.disabled = !ur || !spaceId();

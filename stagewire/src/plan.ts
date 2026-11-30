@@ -132,6 +132,9 @@ function checkSize(widthMm: number, depthMm: number) {
 /** Poziom podłogi sali w budynku [mm] względem podłogi pierwszej sali (np. FOH na galerii: 2600). */
 /** Sala ma narysowany obrys (sala bez obrysu istnieje tylko na schemacie, ADR-067). */
 export const hasOutline = (p: Project, spaceId: Id): boolean => ((p.spaces?.[spaceId] as any)?.boundary?.length ?? 0) >= 3;
+/** Pierwsza sala z obrysem: domyślna sala planu, 3D i PDF (sala bez obrysu nie ma czego pokazać). */
+export const firstDrawnSpace = (p: Project): Id | undefined => Object.keys(p.spaces ?? {}).find((id) => hasOutline(p, id));
+export const NO_OUTLINE = 'Sala nie ma jeszcze obrysu. Narysuj go na planie.';
 export const floorLevel = (p: Project, spaceId: Id): number => ((p.spaces?.[spaceId] as any)?.floorLevelMm as number | undefined) ?? 0;
 /** Kolejność rysowania i zaznaczania na planie: bryły sceniczne na spodzie, nad nimi racki i szafy, na wierzchu urządzenia; w obrębie rodzaju niższe pod wyższymi. Nie zależy od kolejności dodania. */
 export const placementRank = (pl: any): number => (pl.targetKind === 'stageObject' ? 0 : pl.targetKind === 'equipment' ? 2 : 1);
@@ -284,6 +287,7 @@ export const plan = {
   placeMissing(spaceId: Id, only?: Id[]): Mutator {
     return (d) => {
       const sp = d.spaces?.[spaceId]; if (!sp) throw new CommandError(`Brak sali ${spaceId}`);
+      if (!hasOutline(d as Project, spaceId)) throw new CommandError(NO_OUTLINE);
       const w = Math.max(...sp.boundary.map((p: number[]) => p[0])), GAP = 300;
       const placed = new Set(Object.values<any>(d.placements ?? {}).filter((p) => p.targetKind === 'equipment').map((p) => p.targetId));
       let x = GAP, y = GAP, rowH = 0;
