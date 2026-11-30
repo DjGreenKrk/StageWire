@@ -2,7 +2,9 @@
 // Ramki liczone są z położenia bloków (jak ramki grup), więc ręczne przesunięcie bloku może je „rozjechać”: roomFrameIssues to wykrywa.
 import type { Project, Id } from './types.ts';
 import { nodeSize, hiddenOnDiagram, type DiagramView, type Prim } from './render/drawlist.ts';
-import { locationOf, roomFramesOn, floorNo } from './location.ts';
+import { locationOf, roomFramesOn, floorNo, assignCmd } from './location.ts';
+import { setNodePositions } from './layout.ts';
+import type { Mutator } from './store.ts';
 import { floorsOf } from './floors.ts';
 
 export { locationLabel, roomFramesOn, setRoomFrames } from './location.ts';
@@ -71,4 +73,31 @@ export function roomLanes(p: Project, nodes: Id[]): { ids: Id[]; floorStart: boo
   for (const [fid] of floorsOf(p)) push([...by.keys()].filter((sid) => (p.spaces?.[sid] as any)?.floorId === fid));
   push([...by.keys()].filter((sid) => !(p.spaces?.[sid] as any)?.floorId || !p.floors?.[(p.spaces?.[sid] as any).floorId]));
   return out;
+}
+
+/**
+ * Nowe położenie bloków przenoszonych do sali: na prawo od ramki sali (odstęp 60), na wysokości jej pierwszego wiersza;
+ * sala bez bloków: pod najniższą ramką lub blokiem. Wzajemny układ przenoszonych bloków zostaje; miejsce przesuwa się w prawo, dopóki koliduje z cudzą ramką lub blokiem.
+ */
+export function placeBesideRoom(p: Project, v: DiagramView, ids: Id[], spaceId: Id): Record<Id, { x: number; y: number }> {
+  const moved = ids.filter((id) => v.nodes[id]); if (!moved.length) return {};
+  const rest: DiagramView = { nodes: Object.fromEntries(Object.entries(v.nodes).filter(([k]) => !moved.includes(k))) };
+  const { rooms, floors } = layout(p, rest), target = rooms.get(spaceId);
+  const set = union(moved.map((n) => nodeBox(p, v, n))), sw = set[2] - set[0], sh = set[3] - set[1];
+  const others = visibleNodes(p, rest).filter((n) => !target?.members.includes(n)).map((n) => nodeBox(p, rest, n));
+  const obstacles = [...[...rooms].filter(([sid]) => sid !== spaceId).map(([, r]) => r.box), ...others];
+  let x: number, y: number;
+  if (target) { x = target.box[2] + 60 + ROOM_PAD; y = target.box[1] + ROOM_TOP; }
+  else {
+    const all = [...[...rooms.values()].map((r) => r.box), ...floors.values(), ...others];
+    if (all.length) { const b = union(all); x = b[0] + FLOOR_PAD + ROOM_PAD; y = b[3] + 90 + FLOOR_TOP + ROOM_TOP; } else { x = 0; y = 0; }
+  }
+  const M = ROOM_PAD + FLOOR_TOP;
+  for (let i = 0; i < 200 && obstacles.some((o) => hits(o, [x - M, y - M, x + sw + M, y + sh + M])); i++) x += sw + 60;
+  return Object.fromEntries(moved.map((n) => [n, { x: Math.round(x + v.nodes[n].x - set[0]), y: Math.round(y + v.nodes[n].y - set[1]) }]));
+}
+
+/** „Przenieś do sali…”: przypisanie i nowe położenie bloków w jednym kroku cofania. */
+export function moveToRoom(ids: Id[], spaceId: Id | null, positions: Record<Id, { x: number; y: number }>): Mutator {
+  return (d) => { assignCmd.assign(ids, spaceId)(d); if (Object.keys(positions).length) setNodePositions(positions)(d); };
 }

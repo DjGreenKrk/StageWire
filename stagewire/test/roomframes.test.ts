@@ -9,10 +9,11 @@ import { cabCmd } from '../src/cabinets.ts';
 import { rackCmd } from '../src/racks.ts';
 import { plan } from '../src/plan.ts';
 import { floorCmd } from '../src/floors.ts';
-import { assignCmd } from '../src/location.ts';
+import { assignCmd, locationOf } from '../src/location.ts';
 import { autoLayout } from '../src/groups.ts';
 import { nodeSize, type DiagramView, type Prim } from '../src/render/drawlist.ts';
-import { roomFrames, roomFrameIssues, locationLabel, roomFramesOn, setRoomFrames } from '../src/roomFrames.ts';
+import { roomFrames, roomFrameIssues, locationLabel, roomFramesOn, setRoomFrames, placeBesideRoom, moveToRoom } from '../src/roomFrames.ts';
+import { setNodePositions } from '../src/layout.ts';
 import { pendingUpgrades, upgradeCmd } from '../src/migrations.ts';
 import { diagramPdf } from '../src/diagramPdf.ts';
 import { syntheticProject } from '../src/synthetic.ts';
@@ -109,5 +110,37 @@ describe('ramki pięter i sal', () => {
   it('PDF schematu zawiera ramki i podpisy lokalizacji', async () => {
     const s = on(mk()), r = await diagramPdf(s.state, viewOf(s), { fonts, projectName: 'Obiekt' }), t = await pdfText(r.bytes);
     for (const w of ['RozdzielniaR2', 'P2·Piętro2', 'P1·Korytarz']) expect(t).toContain(w);
+  });
+});
+
+describe('Przenieś do sali (przypisanie i przesunięcie bloków)', () => {
+  const stored = (s: Store): DiagramView => ({ nodes: Object.fromEntries(Object.values<any>(s.state.views?.viw_main?.nodes ?? {}).map((n) => [n.instanceId, { x: n.x, y: n.y }])) });
+  const prep = () => { const s = on(mk()); s.dispatch('lay', setNodePositions(autoLayout(s.state))); return s; };
+  it('blok trafia obok ramki docelowej sali, bez kolizji ramek', () => {
+    const s = prep(), v = stored(s), pos = placeBesideRoom(s.state, v, ['eqi_k3'], 'spc_r');
+    s.dispatch('mv', moveToRoom(['eqi_k3'], 'spc_r', pos));
+    expect(locationOf(s.state, 'eqi_k3')?.spaceId).toBe('spc_r');
+    expect(roomFrameIssues(s.state, stored(s))).toEqual([]);
+  });
+  it('jedno cofnięcie przywraca przypisanie i położenie', () => {
+    const s = prep(), before = stored(s), pos = placeBesideRoom(s.state, before, ['eqi_k3'], 'spc_r');
+    s.dispatch('mv', moveToRoom(['eqi_k3'], 'spc_r', pos));
+    expect(s.undo()).toBe(true);
+    expect(locationOf(s.state, 'eqi_k3')).toBeUndefined();
+    expect(stored(s).nodes.eqi_k3).toEqual(before.nodes.eqi_k3);
+  });
+  it('kilka bloków zachowuje wzajemny układ', () => {
+    const s = prep(), v = stored(s), pos = placeBesideRoom(s.state, v, ['eqi_k1', 'eqi_k3'], 'spc_r');
+    expect(pos.eqi_k3.x - pos.eqi_k1.x).toBe(v.nodes.eqi_k3.x - v.nodes.eqi_k1.x);
+    expect(pos.eqi_k3.y - pos.eqi_k1.y).toBe(v.nodes.eqi_k3.y - v.nodes.eqi_k1.y);
+    s.dispatch('mv', moveToRoom(['eqi_k1', 'eqi_k3'], 'spc_r', pos));
+    expect(roomFrameIssues(s.state, stored(s))).toEqual([]);
+  });
+  it('sala bez bloków: pod ostatnią ramką', () => {
+    const s = prep(), v = stored(s), pos = placeBesideRoom(s.state, v, ['eqi_k3'], 'spc_mag');
+    const lowest = Math.max(...rectsOf(roomFrames(s.state, v), 'ff:').map((r) => r.y + r.h / 2));
+    expect(pos.eqi_k3.y).toBeGreaterThan(lowest);
+    s.dispatch('mv', moveToRoom(['eqi_k3'], 'spc_mag', pos));
+    expect(roomFrameIssues(s.state, stored(s))).toEqual([]);
   });
 });
