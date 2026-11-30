@@ -21,6 +21,7 @@
     "registries": { "type": "object", "propertyNames": { "$ref": "#/$defs/registryKey" }, "additionalProperties": { "$ref": "#/$defs/registryEntry" } },
     "definitions": { "$ref": "#/$defs/idMap_definition" },
     "spaces": { "$ref": "#/$defs/idMap_any" },
+    "floors": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "type": "object", "required": ["name", "order"], "properties": { "name": { "type": "string", "minLength": 1 }, "order": { "type": "integer" } } } },
     "zones": { "$ref": "#/$defs/idMap_any" },
     "cabinets": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/cabinet" } },
     "racks": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/rack" } },

@@ -129,6 +129,8 @@ function checkSize(widthMm: number, depthMm: number) {
 }
 
 /** Poziom podłogi sali w budynku [mm] względem podłogi pierwszej sali (np. FOH na galerii: 2600). */
+/** Sala ma narysowany obrys (sala bez obrysu istnieje tylko na schemacie, ADR-067). */
+export const hasOutline = (p: Project, spaceId: Id): boolean => ((p.spaces?.[spaceId] as any)?.boundary?.length ?? 0) >= 3;
 export const floorLevel = (p: Project, spaceId: Id): number => ((p.spaces?.[spaceId] as any)?.floorLevelMm as number | undefined) ?? 0;
 /** Kolejność rysowania i zaznaczania na planie: bryły sceniczne na spodzie, nad nimi racki i szafy, na wierzchu urządzenia; w obrębie rodzaju niższe pod wyższymi. Nie zależy od kolejności dodania. */
 export const placementRank = (pl: any): number => (pl.targetKind === 'stageObject' ? 0 : pl.targetKind === 'equipment' ? 2 : 1);
@@ -145,6 +147,23 @@ export const plan = {
       const o = origin ?? nextFreeOrigin(d as Project);
       const sp: any = (d.spaces ??= {})[id] = { name: name.trim(), kind: 'room', boundary: rect(Math.round(widthMm), Math.round(depthMm)), ...(heightMm ? { ceilingHeightMm: Math.round(heightMm) } : {}) };
       setOrigin(sp, o);
+    };
+  },
+  /** Sala bez obrysu (ADR-067): istnieje na schemacie i w lokalizacji obiektów, obrys rysuje się później na planie. */
+  addRoom(id: Id, name: string, floorId?: Id): Mutator {
+    return (d) => {
+      if (!name.trim()) throw new CommandError('Podaj nazwę sali');
+      if (floorId !== undefined && !d.floors?.[floorId]) throw new CommandError(`Brak piętra ${floorId}`);
+      (d.spaces ??= {})[id] = { name: name.trim(), kind: 'room', ...(floorId ? { floorId } : {}) };
+    };
+  },
+  /** Piętro sali; `null` = bez piętra. */
+  setSpaceFloor(id: Id, floorId: Id | null): Mutator {
+    return (d) => {
+      const s = d.spaces?.[id]; if (!s) throw new CommandError(`Brak sali ${id}`);
+      if (floorId === null) { delete s.floorId; return; }
+      if (!d.floors?.[floorId]) throw new CommandError(`Brak piętra ${floorId}`);
+      s.floorId = floorId;
     };
   },
   /** Nowa sala o dowolnym obrysie (wielokąt prosty, wierzchołki w mm; obrys przesuwany do rogu 0,0). */
