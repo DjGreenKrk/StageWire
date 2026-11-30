@@ -28,6 +28,9 @@ import latinExtFontUrl from '@fontsource/roboto/files/roboto-latin-ext-400-norma
 import { setNodePositions, syncLayout } from '../src/layout.ts';
 import { groupFrames, autoLayout } from '../src/groups.ts';
 import { createGroupUi } from './groupUi.ts';
+import { createRoomsUi, roomOptions, lockedReason } from './roomsUi.ts';
+import { roomFrames, roomFrameIssues, roomFramesOn, setRoomFrames, placeBesideRoom, moveToRoom } from '../src/roomFrames.ts';
+import { locationOf } from '../src/location.ts';
 import { createPlan } from './plan.ts';
 import { createRack } from './rack.ts';
 import { createCabinet } from './cabinet.ts';
@@ -194,7 +197,7 @@ let dinLabelRef: (() => void) | undefined;
 function rebuild() {
   const t = now(); dinLabelRef?.();
   syncLayout(store.state, view, () => gridLayout(store.state));
-  { const base = diagramDrawList(store.state, view); dl = { ...base, prims: [...groupFrames(store.state, view), ...base.prims] }; }
+  { const base = diagramDrawList(store.state, view); dl = { ...base, prims: [...roomFrames(store.state, view), ...groupFrames(store.state, view), ...base.prims] }; }
   edgePrim = new Map(); edgeObj = new Map();
   nodePrims = new Map(); nodeEdges = new Map();
   dl.prims.forEach((p, i) => {
@@ -640,12 +643,25 @@ setTitle();
 // ---------- zaznaczenie, panel właściwości, edycja definicji ----------
 function selectNode(id: string | undefined) { selectedNode = id; renderProps(); drawOverlay(); }
 
+/** Pole „Sala” w panelu właściwości (ADR-067): nieaktywne dla obiektu na planie lub w obudowie. */
+function roomField(id: string): string {
+  const why = lockedReason(store, id), cur = locationOf(store.state, id)?.spaceId;
+  return `<label>Sala<select id="p-room"${why ? ' disabled' : ''}>${roomOptions(store, cur)}</select></label>${why ? `<div class="meta">${esc(why)}</div>` : ''}`;
+}
+function bindRoomField(el: HTMLElement, id: string) {
+  el.querySelector('#p-room')?.addEventListener('change', (ev) => {
+    const sid = (ev.target as HTMLSelectElement).value || null;
+    try { store.dispatch(sid ? 'Przenieś do sali' : 'Usuń przypisanie do sali', moveToRoom([id], sid, sid && roomFramesOn(store.state) ? placeBesideRoom(store.state, view, [id], sid) : {})); rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); }
+    catch (e) { say(String((e as Error).message)); renderProps(); }
+  });
+}
 function renderCabinetBlockProps(el: HTMLElement, id: string) {
   const cab = store.state.cabinets![id], n = cab.terminals?.length ?? 0;
   el.style.display = 'block';
   el.innerHTML = `<h3>Szafa (blok)</h3><div class="meta"><b style="color:#fff">${esc(cab.name)}</b><br>${cab.rows} szyn × ${cab.modules} mod. · terminali: ${n}</div>
     <div class="meta">Na schemacie widać tylko oznaczone terminale. Osprzęt, przewody wewnętrzne i terminale ustawiasz w widoku „Szafa”.</div>
-    <button id="cb-expand">Rozwiń na schemacie</button>`;
+    ${roomField(id)}<button id="cb-expand">Rozwiń na schemacie</button>`;
+  bindRoomField(el, id);
   el.querySelector('#cb-expand')!.addEventListener('click', () => { store.dispatch('Rozwiń szafę na schemacie', cabCmd.setBlock(id, false)); selectedNode = undefined; delete view.nodes[id]; rebuild(); revalidate(); draw(); renderProps(); say('Szafa rozwinięta: osprzęt widoczny na schemacie'); });
 }
 
@@ -663,7 +679,8 @@ function renderProps() {
     <div class="meta">${rev.model} · rewizja ${inst.definitionRevision}${outdated ? ` <b class="warn">(najnowsza: ${def.latestRevision})</b>` : ''}</div>
     <button id="p-edit">Edytuj definicję…</button>
     ${outdated ? `<button id="p-upg">Zaktualizuj do rewizji ${def.latestRevision}</button>` : ''}
-    <button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
+    ${roomField(id)}<button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
+  bindRoomField(el, id);
   const nm = el.querySelector('#p-name') as HTMLInputElement;
   nm.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); });
   nm.addEventListener('change', () => {
@@ -899,6 +916,7 @@ const buildDiagramPdf = async () => diagramPdf(store.state, view, { color: setti
 (window as any).__editor.diagramPdf = buildDiagramPdf;
 document.getElementById('b-diagpdf')!.onclick = async () => {
   if (!inTauri) { say('Eksport działa w aplikacji'); return; }
+  if (roomFrameIssues(store.state, view).length && await ask('Ramki sal', 'Na schemacie są bloki poza ramką swojej sali albo nachodzące ramki. Uporządkuj schemat albo popraw ręcznie. Eksportować mimo to?', [['no', 'Anuluj'], ['yes', 'Eksportuj']]) !== 'yes') return;
   try {
     const r = await buildDiagramPdf();
     const target = await saveDialog({ filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: exportName(store.state.name, 'schemat', undefined, 'pdf') });
@@ -1007,9 +1025,14 @@ planApi = createPlan({ store, W, H, say, changed: () => revalidate(), select: (i
   };
   const groupUi = createGroupUi({ store, say, changed: () => { rebuild(); draw(); autosaver?.notify(); setTitle(); } });
   document.getElementById('b-groups')!.onclick = () => groupUi.open();
+  const roomsUi = createRoomsUi({ store, say, view: () => view, changed: () => { rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); rfLabel(); } });
+  document.getElementById('b-rooms')!.onclick = () => roomsUi.open();
+  const brf = document.getElementById('b-rframes') as HTMLButtonElement, rfLabel = () => { brf.textContent = roomFramesOn(store.state) ? 'Ramki sal: wł.' : 'Ramki sal: wył.'; };
+  brf.onclick = () => { const on = !roomFramesOn(store.state); store.dispatch(on ? 'Pokaż ramki sal i pięter' : 'Ukryj ramki sal i pięter', setRoomFrames(on)); rebuild(); draw(); renderProps(); autosaver?.notify(); setTitle(); rfLabel(); };
+  rfLabel();
   const bdin = document.getElementById('b-din') as HTMLButtonElement, dinLabel = () => { const hide = !!(store.state.settings as { hideMountedDin?: boolean }).hideMountedDin; bdin.textContent = hide ? 'Osprzęt DIN: ukryty' : 'Osprzęt DIN: widoczny'; bdin.style.borderColor = hide ? '#FFD54F' : ''; };
   bdin.onclick = () => { const hide = !(store.state.settings as { hideMountedDin?: boolean }).hideMountedDin; store.dispatch(hide ? 'Ukryj osprzęt DIN na schemacie' : 'Pokaż osprzęt DIN na schemacie', setHideMountedDin(hide)); rebuild(); revalidate(); draw(); autosaver?.notify(); setTitle(); dinLabel(); say(hide ? 'Osprzęt zamontowany w szafach jest ukryty na schemacie' : 'Osprzęt z szaf jest widoczny na schemacie'); };
-  dinLabel(); dinLabelRef = dinLabel;
+  dinLabel(); dinLabelRef = () => { dinLabel(); rfLabel(); };
   document.getElementById('b-layout')!.onclick = () => {
     if (!Object.keys(store.state.equipment).length) { say('Brak urządzeń do ułożenia'); return; }
     store.dispatch('Uporządkuj schemat', setNodePositions(autoLayout(store.state)));
