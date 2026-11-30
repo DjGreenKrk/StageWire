@@ -7,6 +7,7 @@ import { plan } from '../src/plan.ts';
 import { floorCmd } from '../src/floors.ts';
 import { locationOf, assignCmd } from '../src/location.ts';
 import { schemaErrors } from '../src/format.ts';
+import { validate } from '../src/validation.ts';
 import { syntheticProject } from '../src/synthetic.ts';
 
 const T = (key: string, label: string, signal: string, direction: string) => ({ key, label, connector: 'std/din-terminal', signals: [signal], direction });
@@ -146,5 +147,24 @@ describe('lokalizacja efektywna i przypisanie do sali', () => {
     s.dispatch('m', din());
     expect(() => s.dispatch('bad', (d) => { (d.equipment.eqi_f as any).assignedSpaceId = 'spc_r'; })).toThrow();
     expect(() => s.dispatch('bad', (d) => { (d.cabinets as any).cab_m.assignedSpaceId = 'spc_zz'; })).toThrow();
+  });
+});
+
+describe('V-053: urządzenie w obudowie z własnym położeniem w innej sali', () => {
+  const build = (room: string) => {
+    const s = mk();
+    s.dispatch('p', plan.placeRack('cab_m', 'spc_a', 1000, 1000));
+    s.dispatch('m', din());
+    s.dispatch('raw', (d) => { (d.placements as any).plc_f = { spaceId: room, targetKind: 'equipment', targetId: 'eqi_f', position: { x: 500, y: 500, z: 0 }, rotationDeg: 0 }; });
+    return s;
+  };
+  it('inna sala: jedno ostrzeżenie dla urządzenia', () => {
+    const is = validate(build('spc_b').state).filter((i) => i.ruleId === 'V-053');
+    expect(is).toHaveLength(1);
+    expect(is[0]).toMatchObject({ level: 'warning', subject: 'eqi_f' });
+    expect(is[0].message).toBe('„F3” jest zamontowany w RG-2 (sala Scena), ale ma też własne położenie na planie w sali FOH. Zdejmij je z planu.');
+  });
+  it('ta sama sala: bez ostrzeżenia', () => {
+    expect(validate(build('spc_a').state).filter((i) => i.ruleId === 'V-053')).toEqual([]);
   });
 });
