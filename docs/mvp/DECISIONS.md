@@ -80,6 +80,7 @@ Format: **Kontekst → Decyzja → Alternatywy → Konsekwencje → Dowody → W
 
 
 ## ADR-011 — Lokalizacja jako jawna relacja, nie wyprowadzana z geometrii
+**Status:** zastąpiona przez ADR-067 w sprawie lokalizacji; pole `zoneId` pozostaje w formacie, nieużywane.
 **Kontekst.** Pomieszczenie, rack i pozycja w racku są niezależne od współrzędnych planu.
 **Decyzja.** `EquipmentInstance.zoneId` i `mount` są jawne; edytor podpowiada strefę przy upuszczeniu; niezgodność z geometrią to ostrzeżenie V-016.
 **Alternatywy.** Lokalizacja wyliczana z geometrii (ukryte zmiany, niejednoznaczność dla stref bez geometrii) — odrzucone.
@@ -596,3 +597,20 @@ Kontekst: pierwsze testy właściciela na prawdziwym projekcie (`projekt2.sw`) w
 **Aktualizacja (2026-11-03): wspólny design system.** Tokeny i komponenty wspólne dla GreenCrew Tools mają źródło w repozytorium `GreenCrew_Tools_Docs` (`tokens/`, `assets/fonts/`, `ui/` jako `@greencrew/ui`, zob. jego `development/UI_COMPONENTS.md`). StageWire trzyma wersjonowaną kopię w `stagewire/ui/greencrew/` (skrypt `scripts/sync-greencrew-ui.mjs`, plik `VERSION`) i nie powiela wartości: `ui/styles.css` aliasuje `--sw-*` na wspólne tokeny (poprawione m.in. kolor błędu `#FF5252`, Primary Light, Surface Variant, cel dotykowy 44 px). W `ui/` zostają komponenty specyficzne dla desktopowego edytora (okno z podglądem, karty wyboru rodzaju, lista filtrów, wiersz portu); prymitywy wspólne (przycisk, pole, checkbox, chip, karta) zostaną przeniesione na `GreenCrew*` razem z wariantem gęstym. Synchronizacja do Claude Design: zestaw StageWire jako `ui_kits/stagewire/` w istniejącym projekcie „GreenCrew Tools”, a nie osobny projekt.
 
 **Aktualizacja (2026-11-03): prymitywy ze wspólnego pakietu.** `Button`, `Field`, `Input`, `Select`, `Checkbox`, `Notice` i `Dialog` w `stagewire/ui/components.tsx` są cienkimi adapterami wspólnych `GreenCrew*` w wariancie gęstym (`density="compact"`, 44 px); własne style tych elementów usunięto z `ui/styles.css`. Zmiana wspólnego komponentu lub tokenu trafia do StageWire automatycznie: skrypt `scripts/sync-greencrew-ui.mjs` buduje źródło z `GreenCrew_Tools_Docs` i podmienia kopię przed `build:web` i testami (`--soft`: bez źródła obok obowiązuje zatwierdzona kopia); `npm run check:greencrew` wykrywa nieaktualną kopię. Sprawdzone: zmiana `--radius-button` we wspólnym repo zmieniła wynik budowy StageWire. Lokalne pozostają elementy edytora: `ChoiceCards`, `Chip`, `Panel`, `Row`, `Section`, `Theme`.
+
+## ADR-067: Piętra, sale bez obrysu i lokalizacja obiektu (2026-11-30)
+
+**Status:** przyjęta. Projekt: `docs/superpowers/specs/2026-11-30-sale-i-pietra-na-schemacie-design.md`. Zastępuje ADR-011 w sprawie lokalizacji.
+
+**Kontekst.** Schemat blokowy służy też jako dokumentacja serwisowa: lokalny technik ma z niego odczytać, że żyrandol (sala A, piętro 1) jest sterowany dimmerem (sala B, piętro 3) zasilanym z bezpiecznika F3 w szafie RG-2 (sala C, piętro 2). Obiekt ma 7 pomieszczeń na 3 piętrach, a rzutów jeszcze nie ma, więc lokalizację trzeba rozpisać bez planu, a później narysować te same sale na rzutach bez wpisywania czegokolwiek drugi raz.
+
+**Decyzja.**
+1. **Piętra:** `floors[flr_*] = { name, order }` (nazwa unikalna). Sala wskazuje piętro polem `spaces[id].floorId?`. Piętro nie ma związku z `floorLevelMm` (fizyczna wysokość podłogi, np. realizatorka na górze widowni).
+2. **Sala bez obrysu:** `spaces[id].boundary` jest opcjonalne (`plan.addRoom`). Sala bez obrysu istnieje na schemacie i w lokalizacji obiektów; plan, 3D i PDF planu ją pomijają, dopóki nie dostanie obrysu.
+3. **Jedna lokalizacja obiektu** (`locationOf` w `src/location.ts`), w kolejności: obudowa (szafa, rack; rekurencyjnie), jeśli ma lokalizację → własne położenie na planie → `assignedSpaceId` (przypisanie bez planu, urządzenie, rack, szafa). Niezmiennik: `assignedSpaceId` nie współistnieje z położeniem na planie ani z montażem. Postawienie na planie i montaż usuwają przypisanie; zdjęcie z planu, demontaż i usunięcie obudowy zostawiają obiekt w sali, w której był. Usunięcie sali kasuje przypisania do niej; usunięcie piętra zostawia sale bez piętra.
+4. **V-053** (ostrzeżenie): obiekt w obudowie z lokalizacją, który ma też własne położenie na planie w innej sali. Wygrywa obudowa; nic nie jest kasowane automatycznie.
+5. **Format 1.1.0-draft:** pierwsze podniesienie MINOR (ADR-065); migracja `v1.0-to-v1.1` zmienia tylko numer wersji. Korpus: `fixtures/floors-rooms.json`.
+
+**Alternatywy.** Ramki tylko na schemacie łączone później z salą planu (odrzucone: dwa źródła prawdy i synchronizacja); lokalizacja jako tekst przy urządzeniu (odrzucone: literówki tworzą nowe sale, nie ma czego przypisać do rzutów); dotychczasowe `zoneId` z ostrzeżeniem o niezgodności z geometrią (ADR-011; odrzucone: dopuszcza stan „schemat mówi A, plan mówi B”).
+
+**Konsekwencje.** Schemat może pokazać ramki pięter i sal oraz lokalizację w każdym bloku (kolejny etap). Kod czytający `boundary` musi znieść salę bez obrysu. Rysowanie obrysu istniejącej sali i lista „do rozstawienia” dla sali to etap 2.
