@@ -1,0 +1,113 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { Store } from '../src/store.ts';
+import { cmd } from '../src/commands.ts';
+import { installPack, unloadPack, addFromCatalog } from '../src/catalog/index.ts';
+import { cabCmd } from '../src/cabinets.ts';
+import { rackCmd } from '../src/racks.ts';
+import { plan } from '../src/plan.ts';
+import { floorCmd } from '../src/floors.ts';
+import { assignCmd } from '../src/location.ts';
+import { autoLayout } from '../src/groups.ts';
+import { nodeSize, type DiagramView, type Prim } from '../src/render/drawlist.ts';
+import { roomFrames, roomFrameIssues, locationLabel, roomFramesOn, setRoomFrames } from '../src/roomFrames.ts';
+import { pendingUpgrades, upgradeCmd } from '../src/migrations.ts';
+import { diagramPdf } from '../src/diagramPdf.ts';
+import { syntheticProject } from '../src/synthetic.ts';
+
+const T = (key: string, label: string, signal: string, direction: string) => ({ key, label, connector: 'std/din-terminal', signals: [signal], direction });
+beforeAll(() => { expect(installPack({ format: 'stagewire-pack/1', id: 'rfr', name: 'T', version: '1.0.0', license: 'własne', devices: [
+  { key: 'fuse', manufacturer: 'F', model: 'Bezpiecznik', category: 'zasilanie', dinModules: 1, ports: [T('in', 'L', 'std/power-ac', 'in')], source: { kind: 'custom' } },
+  { key: 'sw', manufacturer: 'F', model: 'Switch', category: 'sieć', rackUnits: { heightU: 1, widthFraction: 1 }, dimensionsMm: { width: 440, depth: 300, height: 44 }, ports: [{ key: 'lan', label: 'LAN', connector: 'std/rj45', signals: ['std/ethernet'], direction: 'io' }], source: { kind: 'custom' } },
+] }).errors).toEqual([]); });
+afterAll(() => unloadPack('rfr'));
+
+const font = (f: string) => new Uint8Array(readFileSync(fileURLToPath(new URL(`../node_modules/@fontsource/roboto/files/${f}`, import.meta.url))));
+const fonts = { latin: font('roboto-latin-400-normal.woff'), latinExt: font('roboto-latin-ext-400-normal.woff') };
+const pdfText = async (b: Uint8Array) => { const d = await pdfjs.getDocument({ data: b.slice(), useSystemFonts: false }).promise; const pg = await d.getPage(1); return (await pg.getTextContent()).items.map((i: any) => i.str).join('').replace(/\s+/g, ''); };
+
+/** Parter (P1): Korytarz z kamerą 1; Piętro 2 (P2): Korytarz z kamerą 2 i Rozdzielnia R2 z mikserem; kamera 3 bez lokalizacji; pusta sala Magazyn. */
+const mk = () => {
+  const p = syntheticProject(0, 0, 1, true); p.definitions = {}; p.registries = {}; p.equipment = {}; p.connections = {}; p.cables = {}; p.placements = {}; p.spaces = {}; p.views = {};
+  const s = new Store(p);
+  s.dispatch('f', floorCmd.add('flr_a', 'Parter')); s.dispatch('f', floorCmd.add('flr_b', 'Piętro 2'));
+  s.dispatch('r', plan.addRoom('spc_k1', 'Korytarz', 'flr_a')); s.dispatch('r', plan.addRoom('spc_k2', 'Korytarz', 'flr_b'));
+  s.dispatch('r', plan.addRoom('spc_r', 'Rozdzielnia R2', 'flr_b')); s.dispatch('r', plan.addRoom('spc_mag', 'Magazyn'));
+  s.dispatch('e', addFromCatalog('video_switcher', 'Mikser', 'eqi_m'));
+  for (const i of [1, 2, 3]) { s.dispatch('e', addFromCatalog('camera_sdi', `Kamera ${i}`, `eqi_k${i}`)); s.dispatch('c', cmd.connect({ instanceId: `eqi_k${i}`, portId: 'prt_sdiout' }, { instanceId: 'eqi_m', portId: `prt_sdiin${i}` }, 'std/sdi-3g')); }
+  s.dispatch('a', assignCmd.assign(['eqi_k1'], 'spc_k1')); s.dispatch('a', assignCmd.assign(['eqi_k2'], 'spc_k2')); s.dispatch('a', assignCmd.assign(['eqi_m'], 'spc_r'));
+  return s;
+};
+const on = (s: Store) => { s.dispatch('on', setRoomFrames(true)); return s; };
+const viewOf = (s: Store): DiagramView => ({ nodes: autoLayout(s.state) });
+type R = Extract<Prim, { t: 'rect' }>;
+const rectsOf = (prims: Prim[], prefix: string) => prims.filter((q): q is R => q.t === 'rect' && q.id.startsWith(prefix));
+const box = (r: R) => [r.x - r.w / 2, r.y - r.h / 2, r.x + r.w / 2, r.y + r.h / 2];
+const overlap = (a: R, b: R) => { const [a0, a1, a2, a3] = box(a), [b0, b1, b2, b3] = box(b); return a0 < b2 && b0 < a2 && a1 < b3 && b1 < a3; };
+const inside = (inner: R, outer: R) => { const [i0, i1, i2, i3] = box(inner), [o0, o1, o2, o3] = box(outer); return i0 >= o0 && i1 >= o1 && i2 <= o2 && i3 <= o3; };
+
+describe('podpis lokalizacji', () => {
+  it('sala z piętrem, szafa, rack, brak lokalizacji', () => {
+    const s = mk();
+    expect(locationLabel(s.state, 'eqi_m')).toBe('P2 · Rozdzielnia R2');
+    s.dispatch('c', cabCmd.addCabinet('cab_rg2', { name: 'RG-2', widthMm: 400, heightMm: 500, rows: 2, modules: 12 }));
+    s.dispatch('a', assignCmd.assign(['cab_rg2'], 'spc_r'));
+    s.dispatch('e', addFromCatalog('rfr/fuse', 'F3', 'eqi_f')); s.dispatch('m', cabCmd.mount('eqi_f', { cabinetId: 'cab_rg2', row: 1, at: 1 }));
+    expect(locationLabel(s.state, 'eqi_f')).toBe('P2 · Rozdzielnia R2 · RG-2');
+    expect(locationLabel(s.state, 'cab_rg2')).toBe('P2 · Rozdzielnia R2');
+    s.dispatch('k', rackCmd.addRack('rck_a', { name: 'Rack A', units: 20 })); s.dispatch('a', assignCmd.assign(['rck_a'], 'spc_r'));
+    s.dispatch('e', addFromCatalog('rfr/sw', 'Switch', 'eqi_s')); s.dispatch('m', rackCmd.mount('eqi_s', { rackId: 'rck_a', uStart: 12, face: 'front', slot: 'full' }));
+    expect(locationLabel(s.state, 'eqi_s')).toBe('P2 · Rozdzielnia R2 · Rack A, U12');
+    expect(locationLabel(s.state, 'eqi_k3')).toBeUndefined();
+    s.dispatch('a', assignCmd.assign(['eqi_k3'], 'spc_mag'));
+    expect(locationLabel(s.state, 'eqi_k3')).toBe('Magazyn');
+  });
+  it('dwie sale „Korytarz” na różnych piętrach mają różne podpisy', () => {
+    const s = mk();
+    expect(locationLabel(s.state, 'eqi_k1')).toBe('P1 · Korytarz');
+    expect(locationLabel(s.state, 'eqi_k2')).toBe('P2 · Korytarz');
+  });
+});
+
+describe('ramki pięter i sal', () => {
+  it('po automatycznym ułożeniu ramki sal nie nachodzą na siebie, piętro obejmuje swoje sale, pusta sala bez ramki', () => {
+    const s = on(mk()), v = viewOf(s), prims = roomFrames(s.state, v), rooms = rectsOf(prims, 'rf:'), floors = rectsOf(prims, 'ff:');
+    expect(rooms.map((r) => r.id).sort()).toEqual(['rf:spc_k1', 'rf:spc_k2', 'rf:spc_r']);
+    for (let i = 0; i < rooms.length; i++) for (let j = i + 1; j < rooms.length; j++) expect(overlap(rooms[i], rooms[j]), `${rooms[i].id} / ${rooms[j].id}`).toBe(false);
+    const ff = (id: string) => floors.find((r) => r.id === id)!;
+    expect(inside(rooms.find((r) => r.id === 'rf:spc_k2')!, ff('ff:flr_b'))).toBe(true);
+    expect(inside(rooms.find((r) => r.id === 'rf:spc_r')!, ff('ff:flr_b'))).toBe(true);
+    expect(inside(rooms.find((r) => r.id === 'rf:spc_k1')!, ff('ff:flr_a'))).toBe(true);
+    expect(overlap(ff('ff:flr_a'), ff('ff:flr_b'))).toBe(false);
+    expect(prims.some((q) => q.t === 'text' && q.s === 'P2 · Piętro 2')).toBe(true);
+    expect(roomFrameIssues(s.state, v)).toEqual([]);
+  });
+  it('blok przeciągnięty ręcznie do cudzej ramki: uwaga', () => {
+    const s = on(mk()), v = viewOf(s), r = rectsOf(roomFrames(s.state, v), 'rf:spc_r')[0];
+    v.nodes.eqi_k1 = { x: r.x - 10, y: r.y - 10 };
+    expect(roomFrameIssues(s.state, v)).toContainEqual(expect.objectContaining({ kind: 'foreign-node', spaceId: 'spc_r', otherId: 'eqi_k1' }));
+  });
+  it('wyłączone ramki: brak ramek, rozmiar bloku jak dotąd; włączone: dodatkowa linia tylko dla bloków z lokalizacją', () => {
+    const s = mk(), before = nodeSize(s.state, 'eqi_m'), loose = nodeSize(s.state, 'eqi_k3');
+    expect(roomFramesOn(s.state)).toBe(false);
+    expect(roomFrames(s.state, viewOf(s))).toEqual([]);
+    on(s);
+    expect(nodeSize(s.state, 'eqi_m')[1]).toBeGreaterThan(before[1]);
+    expect(nodeSize(s.state, 'eqi_k3')).toEqual(loose);
+    s.dispatch('off', setRoomFrames(false));
+    expect(nodeSize(s.state, 'eqi_m')).toEqual(before);
+  });
+  it('starszy projekt z salami: ulepszenie „room-frames” do włączenia', () => {
+    const s = mk();
+    expect(pendingUpgrades(s.state).map((u) => u.id)).toContain('room-frames');
+    s.dispatch('u', upgradeCmd.apply(['room-frames']));
+    expect(roomFramesOn(s.state)).toBe(true);
+    expect(pendingUpgrades(s.state).map((u) => u.id)).not.toContain('room-frames');
+  });
+  it('PDF schematu zawiera ramki i podpisy lokalizacji', async () => {
+    const s = on(mk()), r = await diagramPdf(s.state, viewOf(s), { fonts, projectName: 'Obiekt' }), t = await pdfText(r.bytes);
+    for (const w of ['RozdzielniaR2', 'P2·Piętro2', 'P1·Korytarz']) expect(t).toContain(w);
+  });
+});

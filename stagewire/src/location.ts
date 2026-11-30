@@ -4,6 +4,7 @@
 import type { Project, Id } from './types.ts';
 import { CommandError, type Mutator } from './store.ts';
 import { placementKey, rackPlacementKey } from './plan.ts';
+import { floorsOf } from './floors.ts';
 
 export interface Location { spaceId: Id; floorId?: Id; via?: { kind: 'cabinet' | 'rack'; id: Id } }
 type Kind = 'equipment' | 'racks' | 'cabinets';
@@ -78,4 +79,18 @@ export function checkAssignments(p: Project, v: string[]): void {
     if (ownPlacementSpace(p, id)) v.push(`${id}: przypisanie do sali i jednocześnie położenie na planie`);
     if (enclosureOf(p, id)) v.push(`${id}: przypisanie do sali i jednocześnie montaż w obudowie`);
   }
+}
+
+/** Ramki sal i pięter oraz podpis lokalizacji na schemacie (ustawienie projektu `roomFrames`, ADR-067). */
+export const roomFramesOn = (p: Project): boolean => (p.settings as { roomFrames?: boolean } | undefined)?.roomFrames === true;
+export const setRoomFrames = (on: boolean): Mutator => (d) => { d.settings ??= {} as Project['settings']; if (on) (d.settings as { roomFrames?: boolean }).roomFrames = true; else delete (d.settings as { roomFrames?: boolean }).roomFrames; };
+/** Numer piętra na schemacie (1 = pierwsze na liście), undefined = sala bez piętra. */
+export const floorNo = (p: Project, floorId: Id | undefined): number | undefined => { if (!floorId) return undefined; const i = floorsOf(p).findIndex(([k]) => k === floorId); return i >= 0 ? i + 1 : undefined; };
+/** Podpis lokalizacji, np. „P2 · Rozdzielnia R2 · RG-2” albo „P2 · Rozdzielnia R2 · Rack A, U12”; brak lokalizacji = undefined. */
+export function locationLabel(p: Project, id: Id): string | undefined {
+  const loc = locationOf(p, id); if (!loc) return undefined;
+  const n = floorNo(p, loc.floorId), parts = [...(n ? [`P${n}`] : []), String((p.spaces?.[loc.spaceId] as any)?.name ?? loc.spaceId)];
+  if (loc.via?.kind === 'cabinet') parts.push(String((p.cabinets?.[loc.via.id] as any)?.name ?? loc.via.id));
+  else if (loc.via?.kind === 'rack') { const m = ((p.equipment[id] ?? p.cabinets?.[id]) as any)?.mount; parts.push(`${(p.racks?.[loc.via.id] as any)?.name ?? loc.via.id}${m?.uStart ? `, U${m.uStart}` : ''}`); }
+  return parts.join(' · ');
 }

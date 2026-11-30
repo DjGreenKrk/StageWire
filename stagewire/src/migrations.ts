@@ -78,6 +78,13 @@ export const UPGRADES: Upgrade[] = [
     applies: (p) => !(p.settings as { hideMountedDin?: boolean }).hideMountedDin && Object.values(p.equipment).some((e) => (e as { din?: unknown }).din),
     apply: (d) => { d.settings ??= {} as Project['settings']; (d.settings as { hideMountedDin?: boolean }).hideMountedDin = true; },
   },
+  {
+    id: 'room-frames',
+    title: 'Ramki sal i pięter na schemacie',
+    description: 'Schemat pokazuje ramki pięter i sal oraz lokalizację w każdym bloku. Istniejące grupy „wg sal” zostają; możesz je usunąć w oknie Grupy.',
+    applies: (p) => (p.settings as { roomFrames?: boolean }).roomFrames !== true && Object.keys(p.spaces ?? {}).length > 0,
+    apply: (d) => { d.settings ??= {} as Project['settings']; (d.settings as { roomFrames?: boolean }).roomFrames = true; },
+  },
 ];
 
 interface UpgradeState { applied?: string[]; dismissed?: string[] }

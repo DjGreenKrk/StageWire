@@ -9,7 +9,7 @@ import { UPGRADES, pendingUpgrades } from '../src/migrations.ts';
 import { setHideMountedDin } from '../src/cabinets.ts';
 import { exportName } from './exportName.ts';
 import { syntheticProject } from '../src/synthetic.ts';
-import { routeOrthogonal, diagramDrawList, gridLayout, portsOf, portAnchor, nodeSize, innerRef, outerRef, hiddenOnDiagram, HEADER, PORT_H, NODE_W, C, signalColor, signalLegend, type DiagramView, type DrawList } from '../src/render/drawlist.ts';
+import { routeOrthogonal, diagramDrawList, gridLayout, portsOf, portAnchor, nodeSize, headerOf, innerRef, outerRef, hiddenOnDiagram, HEADER, PORT_H, NODE_W, C, signalColor, signalLegend, type DiagramView, type DrawList } from '../src/render/drawlist.ts';
 import { Store } from '../src/store.ts';
 import { invoke } from '@tauri-apps/api/core';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
@@ -267,14 +267,15 @@ function pick(sx: number, sy: number): Hit {
     const n = view.nodes[p.id]; if (!n) continue;
     const [w, h] = nodeSize(store.state, p.id);
     if (wx < n.x - tolW || wx > n.x + w + tolW || wy < n.y - tolW || wy > n.y + h + tolW) continue;
-    if (wy >= n.y + HEADER) {
-      const row = Math.floor((wy - n.y - HEADER) / PORT_H);
+    const hd = headerOf(store.state, p.id);
+    if (wy >= n.y + hd) {
+      const row = Math.floor((wy - n.y - hd) / PORT_H);
       const { left, right } = portsOf(store.state, p.id);
       const leftSide = wx < n.x + w / 2;
       const e = (leftSide ? left : right)[row];
       if (e) { const a = portAnchor(store.state, view, p.id, e[0])!; return { k: 'port', ref: innerRef(store.state, { instanceId: p.id, portId: e[0] }), x: a[0], y: a[1] }; }
     }
-    return { k: 'node', id: p.id, header: wy < n.y + HEADER };
+    return { k: 'node', id: p.id, header: wy < n.y + hd };
   }
   if (magnet && status.size) { // magnes: najbliższy oznaczony port w promieniu MAGNET_PX (tylko podczas gestu łączenia)
     let best: Hit = { k: 'none' }, bd = MAGNET_PX;

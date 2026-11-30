@@ -64,11 +64,11 @@ export async function exportPlanPdf(dl: DrawList, o: PdfOptions): Promise<Uint8A
     flush();
   };
 
-  const poly = (pts: number[], close: boolean, col = black, thick = 0.25) => {
+  const poly = (pts: number[], close: boolean, col = black, thick = 0.25, dash?: number[]) => {
     const n = pts.length / 2;
     for (let i = 0; i < n - (close ? 0 : 1); i++) {
       const a = i * 2, b = ((i + 1) % n) * 2;
-      page.drawLine({ start: { x: X(pts[a]), y: Y(pts[a + 1]) }, end: { x: X(pts[b]), y: Y(pts[b + 1]) }, thickness: thick * PT, color: col });
+      page.drawLine({ start: { x: X(pts[a]), y: Y(pts[a + 1]) }, end: { x: X(pts[b]), y: Y(pts[b + 1]) }, thickness: thick * PT, color: col, ...(dash ? { dashArray: dash.map((v) => v * 0.4 * PT) } : {}) });
     }
   };
   const rectPts = (p: Extract<Prim, { t: 'rect' }>): number[] => {
@@ -84,7 +84,7 @@ export async function exportPlanPdf(dl: DrawList, o: PdfOptions): Promise<Uint8A
         const f = parse(p.fill)!, d = Array.from({ length: pts.length / 2 }, (_, k) => `${k ? 'L' : 'M'} ${X(pts[2 * k])} ${paperH - Y(pts[2 * k + 1])}`).join(' ') + ' Z';
         page.drawSvgPath(d, { x: 0, y: paperH, color: paper(p.fill, 1), opacity: Math.min(0.35, f[3] < 1 ? 0.12 : 0.3), borderWidth: 0 });
       }
-      poly(pts, true, paper(p.stroke, 0.72), o.color ? 0.35 : 0.25);
+      poly(pts, true, paper(p.stroke, 0.72), (o.color ? 0.35 : 0.25) * Math.max(1, p.lw / 1.5), p.dash);
     } else if (p.t === 'line') poly(p.pts, false, paper(p.stroke, 0.72), o.color ? 0.4 : 0.25);
     else if (p.t === 'dot') page.drawCircle({ x: X(p.x), y: Y(p.y), size: Math.max((p.r / o.scale) * PT, 0.4 * PT), color: paper(p.fill, 0.72) });
     else if (p.t === 'text') text(p.s, X(p.x), Y(p.y), Math.max((p.size / o.scale) * PT, 5), page, paper(p.color, 0.6));
