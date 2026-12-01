@@ -168,3 +168,22 @@ describe('V-053: urządzenie w obudowie z własnym położeniem w innej sali', (
     expect(validate(build('spc_a').state).filter((i) => i.ruleId === 'V-053')).toEqual([]);
   });
 });
+
+describe('Rozmieść brakujące przy przypisaniach (przegląd końcowy)', () => {
+  it('przypisane urządzenie da się rozmieścić: przypisanie znika, reszta też trafia na plan', () => {
+    const s = mk();
+    s.dispatch('a', assignCmd.assign(['eqi_s'], 'spc_r'));
+    s.dispatch('m', plan.placeMissing('spc_a'));
+    expect((s.state.equipment.eqi_s as any).assignedSpaceId).toBeUndefined();
+    expect(locationOf(s.state, 'eqi_s')?.spaceId).toBe('spc_a');
+    expect(locationOf(s.state, 'eqi_f')?.spaceId).toBe('spc_a');
+  });
+  it('osprzęt w szafie przypisanej do sali nie jest rozmieszczany osobno (bez V-053)', () => {
+    const s = mk();
+    s.dispatch('a', assignCmd.assign(['cab_m'], 'spc_r')); s.dispatch('m', din());
+    s.dispatch('m', plan.placeMissing('spc_a'));
+    expect(s.state.placements?.plc_f).toBeUndefined();
+    expect(locationOf(s.state, 'eqi_f')?.spaceId).toBe('spc_r');
+    expect(validate(s.state).filter((i) => i.ruleId === 'V-053')).toEqual([]);
+  });
+});

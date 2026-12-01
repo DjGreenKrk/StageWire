@@ -1,6 +1,6 @@
 import type { Project, Id } from './types.ts';
 import { CommandError, type Mutator } from './store.ts';
-import { clearAssignment, keepRoom } from './location.ts';
+import { clearAssignment, keepRoom, locationOf } from './location.ts';
 import { newId } from './ids.ts';
 import { dropPassagesOf, shiftPassagesOf } from './passage.ts';
 import { U_MM, rackFit, type Mount } from './racks.ts';
@@ -294,9 +294,11 @@ export const plan = {
       for (const [iid, inst] of Object.entries(d.equipment)) {
         if (only && !only.includes(iid)) continue;
         if (placed.has(iid) || effectivePosition(d as Project, iid)) continue; // jest na planie albo stoi w racku, który jest na planie
+        if (locationOf(d as Project, iid)?.via) continue; // w szafie/racku przypisanym do sali (ADR-067): lokalizacja obudowy, bez własnego położenia
         const dim = d.definitions[inst.definitionId]?.revisions[String(inst.definitionRevision)]?.dimensionsMm;
         const dw = dim?.width ?? 400, dd = dim?.depth ?? 300;
         if (x + dw > w - GAP && x > GAP) { x = GAP; y += rowH + GAP; rowH = 0; }
+        clearAssignment(d as Project, iid);
         (d.placements ??= {})[placementKey(iid)] = { spaceId, targetKind: 'equipment', targetId: iid, position: { x: Math.round(x + dw / 2), y: Math.round(y + dd / 2), z: 0 }, rotationDeg: 0 };
         x += dw + GAP; rowH = Math.max(rowH, dd);
       }

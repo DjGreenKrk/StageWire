@@ -21,6 +21,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { planPdf, PAPERS, SCALES, autoScale } from '../src/planPdf.ts';
 import { spaceSize as spaceSz } from '../src/plan.ts';
+import { locationOf } from '../src/location.ts';
 import latinUrl from '@fontsource/roboto/files/roboto-latin-400-normal.woff?url';
 import latinExtUrl from '@fontsource/roboto/files/roboto-latin-ext-400-normal.woff?url';
 import type { Camera } from './types.ts';
@@ -629,7 +630,7 @@ export function createPlan(ctx: PlanCtx) {
 
   // ---------- pasek planu i panel urządzenia ----------
   const bar = document.getElementById('planbar')!;
-  const missing = () => Object.keys(store.state.equipment).filter((id) => !placementOf(id) && !effectivePosition(store.state, id)).length;
+  const missing = () => Object.keys(store.state.equipment).filter((id) => !placementOf(id) && !effectivePosition(store.state, id) && !locationOf(store.state, id)?.via).length;
   const unplacedBig = () => [...Object.keys(store.state.racks ?? {}), ...Object.entries(store.state.cabinets ?? {}).filter(([, c]: [string, any]) => !c.mount).map(([k]) => k)].filter((k) => !placementOf(k));
   function updateBar() {
     const rp = document.getElementById('b-rackput') as HTMLButtonElement, ur = unplacedBig().length;
@@ -649,7 +650,7 @@ export function createPlan(ctx: PlanCtx) {
     items: (): UnplacedItem[] => {
       const out: UnplacedItem[] = [];
       for (const [id, i] of Object.entries<any>(store.state.equipment)) {
-        if (placementOf(id) || effectivePosition(store.state, id)) continue;
+        if (placementOf(id) || effectivePosition(store.state, id) || locationOf(store.state, id)?.via) continue; // w obudowie z lokalizacją (ADR-067)
         const r: any = store.state.definitions[i.definitionId]?.revisions[String(i.definitionRevision)];
         out.push({ id, name: i.name, sub: r ? [r.manufacturer, r.model].filter(Boolean).join(' ') : '', kind: 'device' });
       }
@@ -756,7 +757,8 @@ export function createPlan(ctx: PlanCtx) {
   document.getElementById('b-cables')!.onclick = (e) => { showCables = !showCables; (e.target as HTMLElement).classList.toggle('on', showCables); refresh(); };
   document.getElementById('b-placeall')!.onclick = () => {
     const sid = spaceId(); if (!sid) return;
-    const n = store.dispatch('Rozmieść urządzenia', plan.placeMissing(sid)); ctx.changed(); refresh(); ctx.say(n ? 'Rozmieszczono brakujące urządzenia' : 'Wszystko jest już na planie');
+    let n = 0; try { n = store.dispatch('Rozmieść urządzenia', plan.placeMissing(sid)); } catch (e) { ctx.say(String((e as Error).message)); return; }
+    ctx.changed(); refresh(); ctx.say(n ? 'Rozmieszczono brakujące urządzenia' : 'Wszystko jest już na planie');
   };
 
   return {
