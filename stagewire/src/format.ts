@@ -1,4 +1,5 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
+import { repairLocations } from './location.ts';
 import { sha256 } from '@noble/hashes/sha2.js';
 import validateSchema from './generated/projectValidator.js';
 import type { Project } from './types.ts';
@@ -60,7 +61,7 @@ export function packProject(p: Project, opts: { prune?: boolean } = {}): Uint8Ar
 }
 
 export type OpenResult =
-  | { status: 'ok'; project: Project; migratedFrom?: string; migrations?: string[]; /** plik z nowszą wersją drobną formatu: otwarty, nieznane pola zostają przy zapisie */ newerMinor?: string }
+  | { status: 'ok'; project: Project; migratedFrom?: string; migrations?: string[]; /** plik z nowszą wersją drobną formatu: otwarty, nieznane pola zostają przy zapisie */ newerMinor?: string; /** naprawy spójności lokalizacji przy otwarciu (ADR-067) */ repairs?: string[] }
   | { status: 'newer-major'; manifest: Manifest }
   | { status: 'error'; errors: string[] };
 
@@ -81,8 +82,9 @@ export function openProject(bytes: Uint8Array): OpenResult {
   let json: any;
   try { json = JSON.parse(text); } catch { return { status: 'error', errors: ['Uszkodzony project.json'] }; }
   const mig = migrateProject(json); json = mig.json;
+  const repairs = repairLocations(json);
   const newerMinor = compareFormat(String(json.formatVersion), CURRENT_FORMAT) > 0 ? String(json.formatVersion) : undefined;
   const errs = schemaErrors(json);
   if (errs.length) return { status: 'error', errors: newerMinor ? [`Plik z nowszej wersji formatu (${newerMinor}) ma strukturę, której ta wersja programu nie rozpoznaje.`, ...errs] : errs };
-  return { status: 'ok', project: json as Project, ...(mig.applied.length ? { migratedFrom: mig.from, migrations: mig.applied } : {}), ...(newerMinor ? { newerMinor } : {}) };
+  return { status: 'ok', project: json as Project, ...(mig.applied.length ? { migratedFrom: mig.from, migrations: mig.applied } : {}), ...(newerMinor ? { newerMinor } : {}), ...(repairs.length ? { repairs } : {}) };
 }

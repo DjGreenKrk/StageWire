@@ -105,6 +105,7 @@ async function loadInitial(): Promise<Project> {
   if (mr?.status === 'ok') {
     if (mr.migrations?.length) openNote = `Projekt zaktualizowany z formatu ${mr.migratedFrom}; poprzednia wersja pliku zostaje w kopii zapasowej przy pierwszym zapisie.`;
     else if (mr.newerMinor) openNote = `Plik z nowszej wersji formatu (${mr.newerMinor}): nieznane dane zostaną zachowane przy zapisie.`;
+    if (mr.repairs?.length) openNote = `${openNote ? openNote + ' ' : ''}Poprawiono lokalizację ${mr.repairs.length} ${mr.repairs.length === 1 ? 'obiektu' : 'obiektów'} (plik edytowany w starszej wersji). ${mr.repairs.slice(0, 3).join('; ')}${mr.repairs.length > 3 ? '…' : ''}`;
     return mr.project;
   }
   if (m) { // plik istnieje, ale nie da się go otworzyć: nie wolno go potem nadpisać „pustym” projektem

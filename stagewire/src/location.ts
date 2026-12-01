@@ -94,3 +94,19 @@ export function locationLabel(p: Project, id: Id): string | undefined {
   else if (loc.via?.kind === 'rack') { const m = ((p.equipment[id] ?? p.cabinets?.[id]) as any)?.mount; parts.push(`${(p.racks?.[loc.via.id] as any)?.name ?? loc.via.id}${m?.uStart ? `, U${m.uStart}` : ''}`); }
   return parts.join(' · ');
 }
+
+/**
+ * Naprawa przy otwarciu pliku (ADR-067): starsza wersja programu zachowuje nieznane pola, ale ich nie pilnuje, więc plik 1.1 po edycji w 1.0
+ * może mieć przypisanie obok położenia na planie lub montażu, przypisanie do usuniętej sali albo salę na usuniętym piętrze.
+ * Takie wpisy są usuwane (wygrywa położenie / obudowa), żeby projekt dało się otworzyć. Zwraca opisy napraw (puste = plik był spójny).
+ */
+export function repairLocations(p: Project): string[] {
+  const out: string[] = [];
+  for (const kind of ['equipment', 'racks', 'cabinets'] as const) for (const [id, o] of Object.entries<any>((p as any)[kind] ?? {})) {
+    const a = o?.assignedSpaceId; if (a === undefined) continue;
+    const why = !p.spaces?.[a] ? 'nieistniejąca sala' : ownPlacementSpace(p, id) ? 'obiekt stoi na planie' : enclosureOf(p, id) ? 'obiekt jest zamontowany w obudowie' : undefined;
+    if (why) { delete o.assignedSpaceId; out.push(`${o.name ?? id}: usunięto przypisanie do sali (${why})`); }
+  }
+  for (const [sid, sp] of Object.entries<any>(p.spaces ?? {})) if (sp?.floorId !== undefined && !p.floors?.[sp.floorId]) { delete sp.floorId; out.push(`${sp.name ?? sid}: sala bez piętra (piętro nie istnieje)`); }
+  return out;
+}

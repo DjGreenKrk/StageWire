@@ -8,6 +8,7 @@ import { floorCmd } from '../src/floors.ts';
 import { locationOf, assignCmd } from '../src/location.ts';
 import { schemaErrors } from '../src/format.ts';
 import { validate } from '../src/validation.ts';
+import { openProject, packProject } from '../src/format.ts';
 import { syntheticProject } from '../src/synthetic.ts';
 
 const T = (key: string, label: string, signal: string, direction: string) => ({ key, label, connector: 'std/din-terminal', signals: [signal], direction });
@@ -185,5 +186,32 @@ describe('Rozmieść brakujące przy przypisaniach (przegląd końcowy)', () => 
     expect(s.state.placements?.plc_f).toBeUndefined();
     expect(locationOf(s.state, 'eqi_f')?.spaceId).toBe('spc_r');
     expect(validate(s.state).filter((i) => i.ruleId === 'V-053')).toEqual([]);
+  });
+});
+
+describe('plik 1.1 zapisany przez starszą wersję programu (przegląd końcowy)', () => {
+  it('sprzeczne lub osierocone przypisania są naprawiane przy otwarciu, a projekt się otwiera', () => {
+    const s = mk();
+    s.dispatch('a', assignCmd.assign(['eqi_s', 'cab_m'], 'spc_r'));
+    const json: any = JSON.parse(JSON.stringify(s.state));
+    // starsza wersja: postawiła urządzenie na planie i zamontowała szafę w racku, nie znając assignedSpaceId; usunęła piętro sali
+    json.placements.plc_s = { spaceId: 'spc_a', targetKind: 'equipment', targetId: 'eqi_s', position: { x: 100, y: 100, z: 0 }, rotationDeg: 0 };
+    json.cabinets.cab_m.mount = { rackId: 'rck_a', uStart: 1, face: 'front', slot: 'full' };
+    json.equipment.eqi_f.assignedSpaceId = 'spc_gone';
+    delete json.floors.flr_b;
+    const r = openProject(packProject(json));
+    expect(r.status).toBe('ok'); if (r.status !== 'ok') return;
+    expect(r.repairs?.length).toBe(4);
+    expect(() => new Store(r.project)).not.toThrow();
+    expect((r.project.equipment.eqi_s as any).assignedSpaceId).toBeUndefined();
+    expect((r.project.cabinets!.cab_m as any).assignedSpaceId).toBeUndefined();
+    expect((r.project.equipment.eqi_f as any).assignedSpaceId).toBeUndefined();
+    expect(r.project.spaces!.spc_r.floorId).toBeUndefined();
+    expect(locationOf(r.project, 'eqi_s')?.spaceId).toBe('spc_a');
+  });
+  it('poprawny plik nie zgłasza napraw', () => {
+    const s = mk(); s.dispatch('a', assignCmd.assign(['eqi_s'], 'spc_r'));
+    const r = openProject(packProject(s.state));
+    expect(r.status).toBe('ok'); if (r.status === 'ok') expect(r.repairs).toBeUndefined();
   });
 });
