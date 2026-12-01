@@ -1,6 +1,7 @@
 import type { Project } from './types.ts';
 import { diagramDrawList, bboxOf, signalLegend, type DiagramView, type Prim } from './render/drawlist.ts';
 import { groupFrames } from './groups.ts';
+import { roomFrames } from './roomFrames.ts';
 import { exportPlanPdf, type PdfFonts } from './render/pdfExport.ts';
 import { PAPERS } from './planPdf.ts';
 
@@ -22,7 +23,7 @@ export async function diagramPdf(p: Project, view: DiagramView, o: { fonts: PdfF
     let cx = isFinite(bx) ? bx : 0; const y = (isFinite(by) ? by : 0) - 44;
     for (const l of signalLegend(p)) { legend.push({ t: 'rect', id: 'legenda', x: cx + 14, y, w: 28, h: 5, rot: 0, fill: l.color, stroke: l.color, lw: 1 }, { t: 'text', id: 'legenda', x: cx + 34, y: y + 4, s: l.label, size: 12, color: '#000000' }); cx += 44 + l.label.length * 6.8; }
   }
-  const dl = { ...dl0, prims: [...groupFrames(p, view), ...legend, ...dl0.prims] };
+  const dl = { ...dl0, prims: [...roomFrames(p, view), ...groupFrames(p, view), ...legend, ...dl0.prims] };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const flip = (pr: Prim): Prim => {
     switch (pr.t) {

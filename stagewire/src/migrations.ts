@@ -7,7 +7,7 @@ import type { Mutator } from './store.ts';
  * Zasady (obowiązują każdą przyszłą wersję programu):
  *  1. Zmiana w obrębie MAJOR jest **addytywna** (nowe pola opcjonalne). Dodanie funkcji podnosi MINOR i dopisuje migrację (zwykle tylko uzupełnia domyślne wartości).
  *  2. Zmiana łamiąca podnosi MAJOR i **musi** mieć migrację ze wszystkich wcześniejszych wersji. Użytkownik nigdy nie musi budować projektu od nowa, żeby użyć nowszej wersji programu.
- *  3. Migracje są czystymi funkcjami JSON → JSON, wołanymi łańcuchowo po wersji formatu; są testowane na korpusie plików z każdej wersji (`fixtures/format/`).
+ *  3. Migracje są czystymi funkcjami JSON → JSON, wołanymi łańcuchowo po wersji formatu; są testowane na korpusie plików z każdej wersji (płaski katalog `fixtures/`, test w `migrations.test.ts`).
  *  4. Plik z nowszym MINOR otwiera się (nieznane pola są zachowywane przy zapisie); plik z nowszym MAJOR tylko do odczytu metadanych.
  *  5. Zmiany zachowania istniejących danych (np. domyślne ukrywanie osprzętu na schemacie) nie są migracjami formatu, tylko **ulepszeniami do włączenia** (`UPGRADES`): w starym projekcie użytkownik decyduje, w nowym są włączone od początku.
  */
@@ -44,6 +44,8 @@ export function migrate0to1(j: any): any {
 /** Lista migracji w kolejności wykonywania. Dopisuj na końcu; nie zmieniaj i nie usuwaj istniejących. */
 export const MIGRATIONS: Migration[] = [
   { id: 'v0-to-v1', title: 'Format 0.x → 1.0 (kolekcje jako mapy, medium połączeń)', applies: (v) => majorOf(v) === 0, to: '1.0.0-draft', up: migrate0to1 },
+  // ADR-067: pola addytywne (piętra, sala bez obrysu, przypisanie do sali); dane bez zmian, tylko numer wersji.
+  { id: 'v1.0-to-v1.1', title: 'Format 1.0 → 1.1 (piętra, sale bez obrysu, przypisanie do sali)', applies: (v) => majorOf(v) === 1 && compareFormat(v, '1.1.0-draft') < 0, to: '1.1.0-draft', up: (j) => j },
 ];
 
 export interface MigrationResult { json: any; applied: string[]; from: string; to: string }
@@ -75,6 +77,13 @@ export const UPGRADES: Upgrade[] = [
     description: 'Aparaty zamontowane na szynach DIN przestają zaśmiecać schemat blokowy (szafa nadal może być pokazana jako jeden blok z terminalami). Połączenia zostają i są widoczne w widoku szafy oraz w zestawieniach. Włączasz i wyłączasz też przyciskiem „Osprzęt DIN” w pasku schematu.',
     applies: (p) => !(p.settings as { hideMountedDin?: boolean }).hideMountedDin && Object.values(p.equipment).some((e) => (e as { din?: unknown }).din),
     apply: (d) => { d.settings ??= {} as Project['settings']; (d.settings as { hideMountedDin?: boolean }).hideMountedDin = true; },
+  },
+  {
+    id: 'room-frames',
+    title: 'Ramki sal i pięter na schemacie',
+    description: 'Schemat pokazuje ramki pięter i sal oraz lokalizację w każdym bloku. Istniejące grupy „wg sal” zostają; możesz je usunąć w oknie Grupy.',
+    applies: (p) => (p.settings as { roomFrames?: boolean }).roomFrames !== true && Object.keys(p.spaces ?? {}).length > 0,
+    apply: (d) => { d.settings ??= {} as Project['settings']; (d.settings as { roomFrames?: boolean }).roomFrames = true; },
   },
 ];
 

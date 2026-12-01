@@ -313,9 +313,13 @@ Brak `Placement` jest dozwolony (urządzenie wirtualne, „jeszcze nie rozstawio
 
 ### 5.9 Space i Zone
 
-**Space**: `id`, `name`, `parentId?` (obiekt → sala), `boundary` (wielokąt `[[x,y],…]` mm), `floorElevationMm`, `ceilingHeightMm?`, `notes`.
+**Space**: `id`, `name`, `floorId?` (piętro, ADR-067), `boundary?` (wielokąt `[[x,y],…]` mm; brak = sala bez obrysu, istniejąca tylko na schemacie i w lokalizacji obiektów), `floorLevelMm` (fizyczna wysokość podłogi, niezwiązana z piętrem), `ceilingHeightMm?`, `notes`. Pole `parentId` z wcześniejszego projektu nie zostało wprowadzone: grupowanie sal daje `Floor`.
 
-**Zone**: obszar logiczny, np. FOH, SCENA, REŻYSERKA, MAGAZYN. `id`, `name`, `color`, opcjonalnie `spaceId` + `polygon`. Strefa bez geometrii jest dozwolona (np. „Wóz transmisyjny"). Przypisanie obiektu do strefy to jawne pole `zoneId`. Edytor planu **podpowiada** strefę, gdy obiekt zostanie upuszczony w jej wielokącie; walidacja V-016 ostrzega o niezgodności.
+**Floor** (ADR-067): `floors[flr_*] = { name, order }`. Nazwa unikalna, `order` ustala kolejność na schemacie. Usunięcie piętra zostawia jego sale bez piętra.
+
+**Lokalizacja obiektu** (ADR-067): urządzenie, rack i szafa mają jedną lokalizację `locationOf` (`src/location.ts`): obudowa z lokalizacją → własny `Placement` → `assignedSpaceId` (przypisanie do sali bez stawiania na planie). `assignedSpaceId` nie współistnieje z `Placement` ani montażem (niezmiennik).
+
+**Zone**: obszar logiczny, np. FOH, SCENA, REŻYSERKA, MAGAZYN. `id`, `name`, `color`, opcjonalnie `spaceId` + `polygon`. Strefa bez geometrii jest dozwolona (np. „Wóz transmisyjny"). Przypisanie obiektu do strefy to jawne pole `zoneId`. Edytor planu **podpowiada** strefę, gdy obiekt zostanie upuszczony w jej wielokącie; walidacja V-016 ostrzega o niezgodności. *Uwaga (ADR-067): lokalizację w pomieszczeniu wyznacza `locationOf`; pole `zoneId` pozostaje w formacie, ale program go nie używa.*
 
 ### 5.10 Rack
 

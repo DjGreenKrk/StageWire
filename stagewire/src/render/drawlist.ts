@@ -2,6 +2,7 @@ import type { Project } from '../types.ts';
 import { cablePaths } from '../lengths.ts';
 import { rackPlacementKey, rackFootprint, inPlacedHolder, spaceOrigin, byDrawOrder } from '../plan.ts';
 import { passagesOf, passageLength } from '../passage.ts';
+import { roomFramesOn, locationLabel } from '../location.ts';
 
 /**
  * DrawList: renderer-agnostyczna lista prymitywów (ARCHITECTURE §3, ADR-017). Czysta funkcja `model + widok → DrawList`.
@@ -9,7 +10,7 @@ import { passagesOf, passageLength } from '../passage.ts';
  * Ta sama lista zasila Canvas 2D, SVG na ekranie i eksport SVG/PDF.
  */
 /** `round`: elipsa wpisana w prostokąt (walec na planie). */
-export interface Rect { t: 'rect'; id: string; x: number; y: number; w: number; h: number; rot: number; fill: string; stroke: string; lw: number; round?: boolean }
+export interface Rect { t: 'rect'; id: string; x: number; y: number; w: number; h: number; rot: number; fill: string; stroke: string; lw: number; round?: boolean; /** linia przerywana: [kreska, przerwa] w pikselach ekranu (jak `lw`); w PDF 1 = 0,4 mm */ dash?: number[] }
 export interface Line { t: 'line'; id: string; pts: number[]; stroke: string; lw: number }
 export interface Text { t: 'text'; id: string; x: number; y: number; s: string; size: number; color: string }
 export interface Dot { t: 'dot'; id: string; x: number; y: number; r: number; fill: string }
@@ -184,9 +185,13 @@ export function portsOf(p: Project, instanceId: string): { left: [string, any][]
   return { left: all.filter(([, q]) => q.direction === 'in' || q.direction === 'io'), right: all.filter(([, q]) => q.direction === 'out' || q.direction === 'loop') };
 }
 
+/** Podpis lokalizacji bloku na schemacie (tylko przy włączonych ramkach sal, ADR-067). */
+export const nodeLocation = (p: Project, instanceId: string): string | undefined => (roomFramesOn(p) ? locationLabel(p, instanceId) : undefined);
+/** Wysokość nagłówka bloku: nazwa, a przy włączonych ramkach sal także linia lokalizacji. */
+export const headerOf = (p: Project, instanceId: string): number => HEADER + (nodeLocation(p, instanceId) ? PORT_H : 0);
 export function nodeSize(p: Project, instanceId: string): [number, number] {
   const { left, right } = portsOf(p, instanceId);
-  return [NODE_W, HEADER + Math.max(left.length, right.length, 1) * PORT_H + 6];
+  return [NODE_W, headerOf(p, instanceId) + Math.max(left.length, right.length, 1) * PORT_H + 6];
 }
 
 /** Pozycja kotwicy portu w układzie diagramu. */
@@ -195,9 +200,9 @@ export function portAnchor(p: Project, v: DiagramView, instanceId: string, portI
   const n = v.nodes[instanceId]; if (!n) return undefined;
   const { left, right } = portsOf(p, instanceId);
   let i = left.findIndex(([id]) => id === portId);
-  if (i >= 0) return [n.x, n.y + HEADER + i * PORT_H + PORT_H / 2, 'l'];
+  if (i >= 0) return [n.x, n.y + headerOf(p, instanceId) + i * PORT_H + PORT_H / 2, 'l'];
   i = right.findIndex(([id]) => id === portId);
-  if (i >= 0) return [n.x + NODE_W, n.y + HEADER + i * PORT_H + PORT_H / 2, 'r'];
+  if (i >= 0) return [n.x + NODE_W, n.y + headerOf(p, instanceId) + i * PORT_H + PORT_H / 2, 'r'];
   return undefined;
 }
 
@@ -239,14 +244,16 @@ export function diagramDrawList(p: Project, v: DiagramView): DrawList {
     const [w, h] = nodeSize(p, iid);
     rects.push({ t: 'rect', id: iid, x: n.x + w / 2, y: n.y + h / 2, w, h, rot: 0, fill: C.surface, stroke: cab ? C.warn : C.border, lw: cab ? 2 : 1 });
     texts.push({ t: 'text', id: iid, x: n.x + 8, y: n.y + 17, s: fitText(inst.name, w - 16, 13), size: 13, color: C.text });
+    const loc = nodeLocation(p, iid), hd = headerOf(p, iid);
+    if (loc) texts.push({ t: 'text', id: iid, x: n.x + 8, y: n.y + HEADER + 9, s: fitText(loc, w - 16, 10), size: 10, color: C.info });
     const { left, right } = portsOf(p, iid);
     left.forEach(([pid, q], i) => {
-      const y = n.y + HEADER + i * PORT_H + PORT_H / 2;
+      const y = n.y + hd + i * PORT_H + PORT_H / 2;
       dots.push({ t: 'dot', id: iid + '/' + pid, x: n.x, y, r: 3.5, fill: C.green });
       texts.push({ t: 'text', id: iid + '/' + pid, x: n.x + 8, y: y + 4, s: fitText(q.label, w / 2 - 14, 10), size: 10, color: C.text2 });
     });
     right.forEach(([pid, q], i) => {
-      const y = n.y + HEADER + i * PORT_H + PORT_H / 2;
+      const y = n.y + hd + i * PORT_H + PORT_H / 2;
       dots.push({ t: 'dot', id: iid + '/' + pid, x: n.x + w, y, r: 3.5, fill: C.warn });
       { const lb = fitText(q.label, w / 2 - 14, 10); texts.push({ t: 'text', id: iid + '/' + pid, x: n.x + w - 8 - lb.length * 5.6, y: y + 4, s: lb, size: 10, color: C.text2 }); }
     });

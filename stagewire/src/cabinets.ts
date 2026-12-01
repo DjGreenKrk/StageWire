@@ -1,6 +1,7 @@
 import type { Id, Project } from './types.ts';
 import { CommandError, type Mutator } from './store.ts';
 import { newId } from './ids.ts';
+import { locationOf, keepRoom } from './location.ts';
 
 /**
  * Szafy i rozdzielnice na szynę DIN (ADR-052). Obudowa ma wymiary, rzędy szyn i liczbę modułów na rząd (1 moduł = 17,5 mm).
@@ -127,10 +128,12 @@ export const cabCmd = {
   removeCabinet(id: Id): Mutator {
     return (d) => {
       if (!d.cabinets?.[id]) throw new CommandError(`Brak szafy ${id}`);
-      for (const i of Object.values(d.equipment)) { if ((i.din as DinMount | undefined)?.cabinetId === id) delete i.din; if ((i.plate as PlateMount | undefined)?.cabinetId === id) delete i.plate; }
+      const loc = locationOf(d as Project, id)?.spaceId, freed: Id[] = [];
+      for (const [k, i] of Object.entries(d.equipment)) { if ((i.din as DinMount | undefined)?.cabinetId === id) { delete i.din; freed.push(k); } if ((i.plate as PlateMount | undefined)?.cabinetId === id) { delete i.plate; freed.push(k); } }
       for (const [k, pl] of Object.entries<any>(d.placements ?? {})) if (pl.targetKind === 'cabinet' && pl.targetId === id) delete d.placements![k];
       for (const v of Object.values<any>(d.views ?? {})) for (const [k, n] of Object.entries<any>(v.nodes ?? {})) if (n.instanceId === id) delete v.nodes[k];
       delete d.cabinets[id];
+      for (const k of freed) keepRoom(d as Project, k, loc);
     };
   },
   mount(instanceId: Id, m: DinMount): Mutator {
@@ -138,12 +141,12 @@ export const cabCmd = {
       const i = d.equipment[instanceId]; if (!i) throw new CommandError(`Brak instancji ${instanceId}`);
       const why = dinProblem(d as Project, instanceId, m); if (why) throw new CommandError(why);
       if (i.din && (i.din as DinMount).cabinetId !== m.cabinetId) pruneTerminals(d, instanceId);
-      delete i.mount; delete i.plate; // osprzęt jest albo w racku 19″, albo na szynie, albo na płycie
+      delete i.mount; delete i.plate; delete i.assignedSpaceId; // osprzęt jest albo w racku 19″, albo na szynie, albo na płycie
       i.din = { cabinetId: m.cabinetId, row: m.row, at: m.at, ...(layerOf(d as Project, instanceId) === 'busbar' ? { layer: 'busbar' as const } : {}) };
     };
   },
   unmount(instanceId: Id): Mutator {
-    return (d) => { const i = d.equipment[instanceId]; if (!i) throw new CommandError(`Brak instancji ${instanceId}`); delete i.din; delete i.plate; pruneTerminals(d, instanceId); };
+    return (d) => { const i = d.equipment[instanceId]; if (!i) throw new CommandError(`Brak instancji ${instanceId}`); const c = cabinetOf(d as Project, instanceId), loc = c ? locationOf(d as Project, c) : undefined; delete i.din; delete i.plate; pruneTerminals(d, instanceId); keepRoom(d as Project, instanceId, loc?.spaceId); };
   },
   /** Montaż na płycie montażowej szafy (element bez DIN przykręcony do obudowy); zdejmuje z szyny i z racka. */
   mountPlate(instanceId: Id, m: PlateMount): Mutator {
@@ -152,7 +155,7 @@ export const cabCmd = {
       const cab = d.cabinets?.[m.cabinetId] as Cabinet | undefined; if (!cab) throw new CommandError(`Brak szafy ${m.cabinetId}`);
       if (!Number.isFinite(m.x) || !Number.isFinite(m.y) || m.x < 0 || m.y < 0) throw new CommandError('Położenie na płycie: wartości dodatnie w mm od lewego górnego rogu');
       const prev = cabinetOf(d as Project, instanceId); if (prev && prev !== m.cabinetId) pruneTerminals(d, instanceId);
-      delete i.din; delete i.mount;
+      delete i.din; delete i.mount; delete i.assignedSpaceId;
       i.plate = { cabinetId: m.cabinetId, x: Math.round(m.x), y: Math.round(m.y) };
     };
   },

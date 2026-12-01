@@ -2,6 +2,7 @@ import type { Id, Project } from './types.ts';
 import { CommandError, type Mutator } from './store.ts';
 import { newId } from './ids.ts';
 import { pruneTerminals, cabinetContents, type Cabinet } from './cabinets.ts';
+import { locationOf, keepRoom } from './location.ts';
 
 /**
  * Racki (DOMAIN-MODEL §5.10, ADR-051). Rack jest obiektem projektu (`racks`), a pozycja urządzenia to wartość osadzona w instancji
@@ -138,10 +139,12 @@ export const rackCmd = {
   removeRack(id: Id): Mutator {
     return (d) => {
       if (!d.racks?.[id]) throw new CommandError(`Brak racka ${id}`);
-      for (const i of Object.values(d.equipment)) if ((i.mount as Mount | undefined)?.rackId === id) delete i.mount;
-      for (const c of Object.values(d.cabinets ?? {}) as Cabinet[]) if (c.mount?.rackId === id) delete c.mount;
+      const loc = locationOf(d as Project, id)?.spaceId, freed: Id[] = [];
+      for (const [k, i] of Object.entries(d.equipment)) if ((i.mount as Mount | undefined)?.rackId === id) { delete i.mount; freed.push(k); }
+      for (const [k, c] of Object.entries(d.cabinets ?? {}) as [Id, Cabinet][]) if (c.mount?.rackId === id) { delete c.mount; freed.push(k); }
       for (const [k, pl] of Object.entries(d.placements ?? {})) if ((pl as any).targetKind === 'rack' && (pl as any).targetId === id) delete d.placements![k];
       delete d.racks[id];
+      for (const k of freed) keepRoom(d as Project, k, loc);
     };
   },
   /** Montaż albo przeniesienie urządzenia. Odrzuca pozycje poza rackiem, kolizje i niepasującą szerokość. */
@@ -150,11 +153,12 @@ export const rackCmd = {
       const i = holder(d as Project, instanceId) as any; if (!i) throw new CommandError(`Brak instancji ${instanceId}`);
       const why = mountProblem(d as Project, instanceId, m); if (why) throw new CommandError(why);
       if (i.din || i.plate) { delete i.din; delete i.plate; pruneTerminals(d, instanceId); } // w racku 19″ albo na szynie/płycie, nie jednocześnie
+      delete i.assignedSpaceId;
       i.mount = { rackId: m.rackId, uStart: m.uStart, face: m.face, slot: m.slot };
     };
   },
   unmount(instanceId: Id): Mutator {
-    return (d) => { const i = holder(d as Project, instanceId); if (!i) throw new CommandError(`Brak instancji ${instanceId}`); delete i.mount; };
+    return (d) => { const i = holder(d as Project, instanceId); if (!i) throw new CommandError(`Brak instancji ${instanceId}`); const loc = i.mount ? locationOf(d as Project, i.mount.rackId) : undefined; delete i.mount; keepRoom(d as Project, instanceId, loc?.spaceId); };
   },
 };
 export const newRackId = () => newId("rck");

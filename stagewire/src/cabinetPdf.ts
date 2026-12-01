@@ -3,6 +3,9 @@ import fontkit from '@pdf-lib/fontkit';
 import type { Project } from './types.ts';
 import type { PdfFonts } from './render/pdfExport.ts';
 import { cabinetContents, cabinetTotals, cabinetWiring, type Cabinet, type PortRef } from './cabinets.ts';
+import { locationLabel } from './location.ts';
+/** Lokalizacja szafy na początku podtytułu strony (ADR-067), np. „P2 · Rozdzielnia R2 · ”. */
+const locOf = (p: Project, id: string): string => { const l = locationLabel(p, id); return l ? l + ' · ' : ''; };
 
 const PT = 72 / 25.4;
 const W = 297, H = 210, M = 12, ROW = 5.2, FS = 8;
@@ -58,7 +61,7 @@ export async function cabinetPdf(p: Project, o: { fonts: PdfFonts; projectName: 
 
   for (const cid of ids) {
     const c = p.cabinets![cid] as Cabinet, t = cabinetTotals(p, cid), items = cabinetContents(p, cid), w = cabinetWiring(p, cid);
-    const page = newPage(`${c.name} — ${c.widthMm} × ${c.heightMm}${c.depthMm ? ' × ' + c.depthMm : ''} mm`, `${o.projectName}${o.date ? ' · ' + o.date : ''} · ${c.rows} szyn × ${c.modules} mod. · zajęte ${t.usedModules} z ${c.rows * c.modules}, wolne ${t.freeModules}`);
+    const page = newPage(`${c.name} — ${c.widthMm} × ${c.heightMm}${c.depthMm ? ' × ' + c.depthMm : ''} mm`, `${locOf(p, cid)}${o.projectName}${o.date ? ' · ' + o.date : ''} · ${c.rows} szyn × ${c.modules} mod. · zajęte ${t.usedModules} z ${c.rows * c.modules}, wolne ${t.freeModules}`);
     // elewacja: stała skala dopasowana do szerokości i wysokości obszaru
     const availW = W - 2 * M - 10, availH = 62, rowH = Math.min(14, availH / c.rows), mod = Math.min(7, availW / c.modules), x0 = M + 5, top = H - M - 16;
     page.drawRectangle({ x: (x0 - 2) * PT, y: (top - c.rows * rowH - 2) * PT, width: (c.modules * mod + 4) * PT, height: (c.rows * rowH + 4) * PT, borderColor: black, borderWidth: 0.8 });
