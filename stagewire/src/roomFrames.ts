@@ -101,3 +101,9 @@ export function placeBesideRoom(p: Project, v: DiagramView, ids: Id[], spaceId: 
 export function moveToRoom(ids: Id[], spaceId: Id | null, positions: Record<Id, { x: number; y: number }>): Mutator {
   return (d) => { assignCmd.assign(ids, spaceId)(d); if (Object.keys(positions).length) setNodePositions(positions)(d); };
 }
+
+/** Bloki leżące w całości w prostokącie (zaznaczanie ramką na schemacie); rogi w dowolnej kolejności. Ukryty osprzęt jest pomijany. */
+export function nodesInRect(p: Project, v: DiagramView, r: { x0: number; y0: number; x1: number; y1: number }): Id[] {
+  const x0 = Math.min(r.x0, r.x1), x1 = Math.max(r.x0, r.x1), y0 = Math.min(r.y0, r.y1), y1 = Math.max(r.y0, r.y1);
+  return visibleNodes(p, v).filter((n) => { const b = nodeBox(p, v, n); return b[0] >= x0 && b[1] >= y0 && b[2] <= x1 && b[3] <= y1; });
+}

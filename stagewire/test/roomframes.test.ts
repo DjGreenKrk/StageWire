@@ -12,7 +12,7 @@ import { floorCmd } from '../src/floors.ts';
 import { assignCmd, locationOf } from '../src/location.ts';
 import { autoLayout } from '../src/groups.ts';
 import { nodeSize, type DiagramView, type Prim } from '../src/render/drawlist.ts';
-import { roomFrames, roomFrameIssues, locationLabel, roomFramesOn, setRoomFrames, placeBesideRoom, moveToRoom } from '../src/roomFrames.ts';
+import { roomFrames, roomFrameIssues, locationLabel, roomFramesOn, setRoomFrames, placeBesideRoom, moveToRoom, nodesInRect } from '../src/roomFrames.ts';
 import { setNodePositions } from '../src/layout.ts';
 import { pendingUpgrades, upgradeCmd } from '../src/migrations.ts';
 import { diagramPdf } from '../src/diagramPdf.ts';
@@ -142,5 +142,19 @@ describe('Przenieś do sali (przypisanie i przesunięcie bloków)', () => {
     expect(pos.eqi_k3.y).toBeGreaterThan(lowest);
     s.dispatch('mv', moveToRoom(['eqi_k3'], 'spc_mag', pos));
     expect(roomFrameIssues(s.state, stored(s))).toEqual([]);
+  });
+});
+
+describe('zaznaczanie ramką (nodesInRect)', () => {
+  it('zwraca tylko bloki w całości w prostokącie, bez ukrytego osprzętu', () => {
+    const s = mk();
+    s.dispatch('c', cabCmd.addCabinet('cab_rg2', { name: 'RG-2', widthMm: 400, heightMm: 500, rows: 2, modules: 12 }));
+    s.dispatch('e', addFromCatalog('rfr/fuse', 'F3', 'eqi_f')); s.dispatch('m', cabCmd.mount('eqi_f', { cabinetId: 'cab_rg2', row: 1, at: 1 }));
+    s.dispatch('h', (d) => { (d.settings as any).hideMountedDin = true; });
+    const v: DiagramView = { nodes: { eqi_k1: { x: 0, y: 0 }, eqi_k2: { x: 300, y: 0 }, eqi_f: { x: 10, y: 10 } } };
+    const [w, h] = nodeSize(s.state, 'eqi_k1');
+    expect(nodesInRect(s.state, v, { x0: -5, y0: -5, x1: w + 5, y1: h + 5 })).toEqual(['eqi_k1']);
+    expect(nodesInRect(s.state, v, { x0: -5, y0: -5, x1: w - 5, y1: h + 5 })).toEqual([]);
+    expect(nodesInRect(s.state, v, { x1: -5, y1: -5, x0: 400 + w, y0: h + 5 }).sort()).toEqual(['eqi_k1', 'eqi_k2']);
   });
 });
