@@ -6,6 +6,7 @@ Wszystkie istotne zmiany StageWire są dokumentowane w tym pliku. Format wzorowa
 
 ### Dodano
 
+- Replace Device: „Zamień urządzenie…” w panelu urządzenia zamienia model (z biblioteki albo z projektu) z zachowaniem ID instancji, nazwy, sali, miejsca na planie i schemacie; propozycja mapowania portów (ta sama nazwa, kolejność w grupie identycznych portów, jedyny zgodny port), niejednoznaczne porty są oznaczone do wyboru; podgląd skutków: zachowane połączenia (te same ID, kable, numery i długości), połączenia do usunięcia wymagające potwierdzenia, pojemność portów, kolizja lub brak danych w racku i na szynie DIN, głębokość, typy kabli; jeden krok cofania (#8),
 - etykiety kabli do druku: dwie etykiety na kabel (koniec A i B) z numerem, oboma końcami (urządzenie, port, sala), typem, sygnałem i długością; PDF na arkusze A4 (24 × 70 × 37 mm, 14 × 99,1 × 38,1 mm) i CSV dla drukarek etykiet; zakres: cały projekt albo zaznaczone bloki; kable bez numeru zgłaszane z „Ponumeruj brakujące”; także `cli report labels` (#6),
 - Bulk Patch: łączenie zakresu portów jednego urządzenia z zakresem portów drugiego (mapowanie 1:1 z przesunięciem numeracji), podgląd par z konfliktami (zajęte porty, niezgodny sygnał, złącze lub kierunek, koniec zakresu), zajęte porty nigdy nie są nadpisywane; cała operacja to jeden krok cofania (#5),
 - piętra i sale bez obrysu, przypisanie urządzeń, racków i szaf do sali bez stawiania na planie, jedna lokalizacja obiektu i ostrzeżenie V-053; format projektu 1.1.0-draft z migracją (ADR-067),
