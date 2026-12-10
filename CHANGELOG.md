@@ -6,6 +6,7 @@ Wszystkie istotne zmiany StageWire są dokumentowane w tym pliku. Format wzorowa
 
 ### Dodano
 
+- Bulk Patch: łączenie zakresu portów jednego urządzenia z zakresem portów drugiego (mapowanie 1:1 z przesunięciem numeracji), podgląd par z konfliktami (zajęte porty, niezgodny sygnał, złącze lub kierunek, koniec zakresu), zajęte porty nigdy nie są nadpisywane; cała operacja to jeden krok cofania (#5),
 - piętra i sale bez obrysu, przypisanie urządzeń, racków i szaf do sali bez stawiania na planie, jedna lokalizacja obiektu i ostrzeżenie V-053; format projektu 1.1.0-draft z migracją (ADR-067),
 - plan sali w skali: wiele sal, obrys, scena, widownia, schody, podkład (PDF, DXF, obraz), poziom podłogi sali, blokowanie obiektów,
 - umieszczanie urządzeń i racków na wybranej sali przez przeciąganie z listy,
