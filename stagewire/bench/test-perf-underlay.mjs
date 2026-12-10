@@ -1,12 +1,13 @@
 // Test wydajności: podkład 8k (8192 × 5120) – czas klatki planu przy oddaleniu i przybliżeniu.
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
+import { EDGE_ARGS } from './edge-args.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const server = await createServer({ root: path.join(root, 'web'), configFile: false, logLevel: 'error', server: { port: 5231, strictPort: true, fs: { allow: [root] } } });
 await server.listen();
-const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-size=1400,900'] });
+const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-size=1400,900', ...EDGE_ARGS] });
 const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
 page.on('pageerror', (e) => console.log('BŁĄD STRONY', String(e).slice(0, 200)));
 await page.goto('http://localhost:5231/editor.html?new=1'); await page.waitForFunction(() => window.__editor?.ready);

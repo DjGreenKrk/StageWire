@@ -2,6 +2,7 @@
 // Okna systemowe (plugin dialog) i polecenia Tauri zastąpione atrapą; natywnych okien nie da się tu automatyzować.
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
+import { EDGE_ARGS } from './edge-args.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,7 +13,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-fm-'));
 const fileA = path.join(dir, 'a.sw'), fileB = path.join(dir, 'b.sw');
 const server = await createServer({ root: path.join(root, 'web'), configFile: false, logLevel: 'error', server: { port: 5195, strictPort: true, fs: { allow: [root] } } });
 await server.listen();
-const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-size=1400,900'] });
+const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-size=1400,900', ...EDGE_ARGS] });
 const checks = [];
 const check = (name, ok, info) => { checks.push({ name, ok }); console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}${info !== undefined ? ' — ' + JSON.stringify(info) : ''}`); };
 let saveTarget = fileA, openTarget = fileA;
@@ -86,7 +87,7 @@ await page.keyboard.press('Control+s'); await page.waitForFunction(() => documen
 check('uszkodzony plik nietknięty, zapis idzie do nowej nazwy', fs.readFileSync(bad, 'utf8') === 'to nie jest projekt' && fs.existsSync(saveTarget));
 
 await browser.close(); await server.close();
-fs.writeFileSync(path.join(root, 'bench/results/poc3-file-menu.json'), JSON.stringify({ checks }, null, 2));
+fs.mkdirSync(path.join(root, 'bench/results'), { recursive: true }); fs.writeFileSync(path.join(root, 'bench/results/poc3-file-menu.json'), JSON.stringify({ checks }, null, 2));
 console.log(`\n${checks.filter((c) => c.ok).length}/${checks.length} kontroli`);
 fs.rmSync(dir, { recursive: true, force: true });
 process.exit(checks.every((c) => c.ok) ? 0 : 1);

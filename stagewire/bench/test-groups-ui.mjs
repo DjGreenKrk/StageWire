@@ -1,13 +1,14 @@
 // Test: grupy na schemacie (ramki), „Grupy wg sal”, „Uporządkuj” (pasy grup), eksport PDF schematu z ramkami. Zrzut ekranu w SHOTS.
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
+import { EDGE_ARGS } from './edge-args.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.env.SHOTS || process.env.TEMP || '.';
 const server = await createServer({ root: path.join(root, 'web'), configFile: false, logLevel: 'error', server: { port: 5233, strictPort: true, fs: { allow: [root] } } });
 await server.listen();
-const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-size=1400,900'] });
+const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-size=1400,900', ...EDGE_ARGS] });
 const checks = []; const check = (n, ok, i) => { checks.push({ name: n, ok }); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n}${i !== undefined ? ' — ' + JSON.stringify(i) : ''}`); };
 const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
 page.on('pageerror', (e) => console.log('BŁĄD STRONY', String(e).slice(0, 200)));

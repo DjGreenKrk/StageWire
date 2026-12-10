@@ -2,6 +2,7 @@
 // Uruchom: node bench/test-recovery-ui.mjs
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
+import { EDGE_ARGS } from './edge-args.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-ui-')), proj = path.join(dir, 'p.sw'), auto = proj + '.autosave';
 const server = await createServer({ root: path.join(root, 'web'), configFile: false, logLevel: 'error', server: { port: 5197, strictPort: true, fs: { allow: [root] } } });
 await server.listen();
-const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-size=1400,900'] });
+const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-size=1400,900', ...EDGE_ARGS] });
 const checks = [];
 const check = (name, ok, info) => { checks.push({ name, ok }); console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}${info !== undefined ? ' — ' + JSON.stringify(info) : ''}`); };
 const URL = `http://localhost:5197/editor.html?devices=40&project=${encodeURIComponent(proj)}&autosaveIdle=300&autosaveMax=1000`;
@@ -94,7 +95,7 @@ check('uszkodzony autozapis: brak okna, projekt otwarty', (await page.$('#dialog
 await ctx.close();
 
 await browser.close(); await server.close();
-fs.writeFileSync(path.join(root, 'bench/results/poc3-recovery-ui.json'), JSON.stringify({ checks }, null, 2));
+fs.mkdirSync(path.join(root, 'bench/results'), { recursive: true }); fs.writeFileSync(path.join(root, 'bench/results/poc3-recovery-ui.json'), JSON.stringify({ checks }, null, 2));
 console.log(`\n${checks.filter((c) => c.ok).length}/${checks.length} kontroli`);
 fs.rmSync(dir, { recursive: true, force: true });
 process.exit(checks.every((c) => c.ok) ? 0 : 1);

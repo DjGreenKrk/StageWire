@@ -1,12 +1,13 @@
 // Test: budowanie rozdzielnicy i racka wprost z katalogu po lewej: filtr „pasujące do widoku”, przeciąganie z katalogu na wskazane miejsce, skrót G.
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
+import { EDGE_ARGS } from './edge-args.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const server = await createServer({ root: path.join(root, 'web'), configFile: false, logLevel: 'error', server: { port: 5236, strictPort: true, fs: { allow: [root] } } });
 await server.listen();
-const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-size=1400,900'] });
+const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-size=1400,900', ...EDGE_ARGS] });
 const checks = []; const check = (n, ok, i) => { checks.push({ name: n, ok }); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n}${i !== undefined ? ' — ' + JSON.stringify(i) : ''}`); };
 const page = await (await browser.newContext({ viewport: { width: 1366, height: 800 } })).newPage();
 page.on('pageerror', (e) => console.log('BŁĄD STRONY', String(e).slice(0, 200)));
@@ -63,7 +64,7 @@ await page.click('#b-cab'); await page.click('#b-cab');
 // --- aktualizacja projektu (menu) ---
 await page.click('#b-burger'); await page.click('#b-upgrade'); await page.waitForSelector('#upgdialog');
 const ut = await page.textContent('#upgdialog');
-check('okno „Aktualizacja projektu”: pokazuje wersję formatu i że nowy projekt jest aktualny', ut.includes('Format pliku: 1.0.0-draft') && ut.includes('Projekt jest aktualny'), ut.slice(0, 120));
+check('okno „Aktualizacja projektu”: pokazuje wersję formatu i że nowy projekt jest aktualny', /Format pliku: (\S+) · format tej wersji programu: \1\./.test(ut) && ut.includes('Projekt jest aktualny'), ut.slice(0, 120));
 await page.click('#up-close'); check('okno zamyka się', !(await page.$('#upgdialog')));
 // upuszczenie z listy na plan sali
 await E(async (pu) => { const pl = await import(pu); window.__editor.store.dispatch('sala', pl.plan.addSpace('spc_t', 'Sala testowa', 12000, 8000)); }, u('plan.ts'));
