@@ -1,5 +1,5 @@
 // Widok planu sali (skala, mm, oś Y w górę): sala, rozmieszczanie urządzeń przeciąganiem, obrót, siatka 100 mm.
-import { exportName } from './exportName.ts';
+import { exportName, rememberDir } from './exportName.ts';
 import type { Store } from '../src/store.ts';
 import { planDrawList, C, type DrawList } from '../src/render/drawlist.ts';
 import { estimateLengths, applyEstimates, DEFAULT_SLACK_MM } from '../src/lengths.ts';
@@ -746,7 +746,7 @@ export function createPlan(ctx: PlanCtx) {
       try {
         const r = await buildPdf(paper.value, Number(scaleSel.value) || undefined, (o.querySelector('#x-cables') as HTMLInputElement).checked, (o.querySelector('#x-color') as HTMLInputElement).checked);
         const target = await saveDialog({ filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: exportName(store.state.name, 'plan', (spaceId() && (store.state as any).spaces?.[spaceId()!]?.name) || undefined, 'pdf') });
-        if (!target) return;
+        if (!target) return; rememberDir(target);
         await invoke('save_autosave', { path: /\.pdf$/i.test(target) ? target : target + '.pdf', data: Array.from(r.bytes) });
         o.remove(); ctx.say(`Zapisano PDF (skala 1:${r.scale}${r.hiddenLabels ? `, ${r.hiddenLabels} numerów bez nazwy – patrz spis na kolejnych stronach` : ''})`);
       } catch (err) { ctx.say('Błąd eksportu PDF: ' + String(err)); }

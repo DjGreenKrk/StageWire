@@ -7,8 +7,12 @@ import { chromium } from 'playwright-core';
 import { EDGE_ARGS } from './edge-args.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist-web');
-const csp = JSON.parse(fs.readFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), 'utf8')).app.security.csp;
-if (!csp || typeof csp !== 'string') { console.log('FAIL brak polityki CSP w tauri.conf.json'); process.exit(1); }
+const sec = JSON.parse(fs.readFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), 'utf8')).app.security;
+if (!sec.csp || typeof sec.csp !== 'string') { console.log('FAIL brak polityki CSP w tauri.conf.json'); process.exit(1); }
+// jak w oknie Tauri: do script-src i style-src dokleja nonce, chyba że dyrektywa jest w dangerousDisableAssetCspModification;
+// przy nonce przeglądarka pomija 'unsafe-inline', więc atrybuty style="..." byłyby blokowane
+const keep = sec.dangerousDisableAssetCspModification === true ? ['script-src', 'style-src'] : (sec.dangerousDisableAssetCspModification || []);
+const csp = sec.csp.split(';').map((d) => { const t = d.trim(), n = t.split(/\s+/)[0]; return ['script-src', 'style-src'].includes(n) && !keep.includes(n) ? `${t} 'nonce-tauri0test'` : t; }).join('; ');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff': 'font/woff', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent((req.url ?? '/').split('?')[0]); const f = path.join(dist, url === '/' ? 'editor.html' : url);
@@ -24,6 +28,8 @@ page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
 await page.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`)); });
 await page.goto('http://localhost:5230/editor.html?new=1'); await page.waitForFunction(() => window.__editor?.ready);
 check('aplikacja startuje pod CSP', true);
+const attr = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<span style="display:block;width:123px"></span>'; document.body.appendChild(d); const w = d.firstElementChild.getBoundingClientRect().width; d.remove(); return w; });
+check('atrybuty style="..." działają pod CSP okna Tauri (z nonce)', attr === 123, attr);
 // typowe czynności: katalog, schemat, plan, rack, szafa, 3D, okno definicji, PDF
 const addAt = async (key, x, y) => { await page.evaluate(([x, y]) => window.__editor.look(x, y, 1), [x, y]); await page.click(`#cat-list button[data-cat="${key}"]`); };
 await addAt('camera_sdi', 0, 40); await addAt('video_switcher', 420, 120);

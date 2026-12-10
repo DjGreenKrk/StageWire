@@ -7,7 +7,7 @@ import { openDeviceBuilder } from './deviceBuilder.tsx';
 import { openElectricalBuilder } from './electricalBuilder.tsx';
 import { UPGRADES, pendingUpgrades } from '../src/migrations.ts';
 import { setHideMountedDin } from '../src/cabinets.ts';
-import { exportName } from './exportName.ts';
+import { exportName, rememberDir } from './exportName.ts';
 import { syntheticProject } from '../src/synthetic.ts';
 import { routeOrthogonal, diagramDrawList, gridLayout, portsOf, portAnchor, nodeSize, headerOf, innerRef, outerRef, hiddenOnDiagram, HEADER, PORT_H, NODE_W, C, signalColor, signalLegend, type DiagramView, type DrawList } from '../src/render/drawlist.ts';
 import { Store } from '../src/store.ts';
@@ -68,6 +68,7 @@ if (inTauri && !q.has('project') && !q.has('new')) { // start aplikacji: samotes
 const isNew = q.has('new');
 let projectPath: string | null = q.get('project');
 const paths: Record<Kind, string> = { main: projectPath ?? '', autosave: (projectPath ?? '') + '.autosave' };
+rememberDir(projectPath);
 const io: AutosaveIO = {
   read: async (k) => { if (!paths[k]) return undefined; const r: any = await invoke('read_file', { path: paths[k] }); return r ? { bytes: new Uint8Array(r.bytes), mtimeMs: r.mtime_ms } : undefined; },
   write: async (k, b) => { if (!paths[k]) return; await invoke(k === 'main' ? 'save_project' : 'save_autosave', { path: paths[k], data: Array.from(b) }); },
@@ -134,7 +135,7 @@ async function saveProject(as = false): Promise<boolean> {
       if (!target) return false;
       if (!/\.sw$/i.test(target)) target += '.sw';
       const old = paths.autosave;
-      projectPath = target; paths.main = target; paths.autosave = target + '.autosave';
+      projectPath = target; paths.main = target; paths.autosave = target + '.autosave'; rememberDir(target);
       await invoke('remove_file', { path: old }).catch(() => {});
     }
     await io.write('main', packProject(store.state)); await autosaver.markSaved(); revalidate(); say('Zapisano'); setTitle();
@@ -578,12 +579,15 @@ say(`Gotowe: ${Object.keys(store.state.equipment).length} urządzeń. Przeciągn
 
 {
   const fm = document.getElementById('filemenu')!, bb = document.getElementById('b-burger')!;
-  const setFm = (open: boolean) => { fm.hidden = !open; bb.setAttribute('aria-expanded', String(open)); };
+  const tip = bb.title;
+  const setFm = (open: boolean) => { fm.hidden = !open; bb.setAttribute('aria-expanded', String(open)); bb.title = open ? '' : tip; }; // dymek nie zasłania otwartego menu
   bb.onclick = (e) => { e.stopPropagation(); setFm(fm.hidden); };
   fm.addEventListener('click', () => setFm(false));
   document.addEventListener('click', (e) => { if (!fm.hidden && !fm.contains(e.target as Node)) setFm(false); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !fm.hidden) setFm(false); });
 }
+// WebView2 podpowiada wcześniej wpisane wartości (np. „Rack 2”) pod polami okien: w aplikacji to tylko szum
+document.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof HTMLInputElement && !t.hasAttribute('autocomplete')) t.autocomplete = 'off'; });
 document.getElementById('b-about')!.onclick = () => openAbout();
 document.getElementById('b-upgrade')!.onclick = () => openUpgradeDialog({ store, say, changed: () => { rebuild(); revalidate(); draw(); autosaver?.notify(); setTitle(); } });
 { const n = pendingUpgrades(store.state).length; const msg = [openNote, n ? `Dostępne ulepszenia projektu: ${n} (Menu → Aktualizacja projektu…)` : ''].filter(Boolean).join(' · '); if (msg) setTimeout(() => say(msg), 300); }
@@ -981,7 +985,7 @@ document.getElementById('b-diagpdf')!.onclick = async () => {
   try {
     const r = await buildDiagramPdf();
     const target = await saveDialog({ filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: exportName(store.state.name, 'schemat', undefined, 'pdf') });
-    if (!target) return;
+    if (!target) return; rememberDir(target);
     await invoke('save_autosave', { path: /\.pdf$/i.test(target) ? target : target + '.pdf', data: Array.from(r.bytes) });
     say(`Zapisano ${nameOf(target)} (papier ${r.paper})`);
   } catch (err) { say('Błąd eksportu PDF: ' + String(err)); }
@@ -1019,7 +1023,7 @@ function openReport() {
       try {
         const r = await buildCableListPdf();
         const target = await saveDialog({ filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: exportName(store.state.name, 'lista-kabli', undefined, 'pdf') });
-        if (!target) return;
+        if (!target) return; rememberDir(target);
         await invoke('save_autosave', { path: /\.pdf$/i.test(target) ? target : target + '.pdf', data: Array.from(r.bytes) });
         say(`Zapisano ${nameOf(target)} (${r.rows} połączeń, ${r.pages} str.)`);
       } catch (err) { say('Błąd eksportu PDF: ' + String(err)); }
@@ -1028,7 +1032,7 @@ function openReport() {
       if (!inTauri) { say('Eksport działa w aplikacji'); return; }
       try {
         const target = await saveDialog({ filters: [{ name: 'CSV', extensions: ['csv'] }], defaultPath: exportName(store.state.name, 'lista-kabli', undefined, 'csv') });
-        if (!target) return;
+        if (!target) return; rememberDir(target);
         await invoke('save_autosave', { path: target, data: Array.from(new TextEncoder().encode(toCsv(patchList(store.state)))) });
         say('Zapisano ' + nameOf(target));
       } catch (e) { say('Błąd eksportu: ' + String(e)); }
@@ -1064,7 +1068,7 @@ function openLabels(changed: () => void) {
       try {
         const r = await buildCableLabelsPdf(sheet, perEnd, opts().only);
         const target = await saveDialog({ filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: exportName(store.state.name, 'etykiety-kabli', undefined, 'pdf') });
-        if (!target) return;
+        if (!target) return; rememberDir(target);
         await invoke('save_autosave', { path: /\.pdf$/i.test(target) ? target : target + '.pdf', data: Array.from(r.bytes) });
         say(`Zapisano ${nameOf(target)} (${r.labels} etykiet, ${r.pages} str.)`);
       } catch (err) { say('Błąd eksportu PDF: ' + String(err)); }
@@ -1074,7 +1078,7 @@ function openLabels(changed: () => void) {
       if (!labels.length) { say('Brak kabli z numerem'); return; }
       try {
         const target = await saveDialog({ filters: [{ name: 'CSV', extensions: ['csv'] }], defaultPath: exportName(store.state.name, 'etykiety-kabli', undefined, 'csv') });
-        if (!target) return;
+        if (!target) return; rememberDir(target);
         await invoke('save_autosave', { path: /\.csv$/i.test(target) ? target : target + '.csv', data: Array.from(new TextEncoder().encode(cableLabelsCsv(cableLabels(store.state, opts())))) });
         say('Zapisano ' + nameOf(target));
       } catch (e) { say('Błąd eksportu: ' + String(e)); }
@@ -1105,6 +1109,7 @@ planApi = createPlan({ store, W, H, say, changed: () => revalidate(), select: (i
     if (!planApi!.active) leave3d();
     const on = planApi!.active || rackApi!.active || cabApi!.active;
     document.getElementById('help')!.style.display = on ? 'none' : '';
+    document.body.classList.toggle('enc-on', rackApi!.active || cabApi!.active); // tryb Rack/Szafa: bez przycisków schematu
     document.getElementById('b-diagpdf')!.style.display = on ? 'none' : '';
     legendEl.style.display = on ? 'none' : '';
   };

@@ -1,5 +1,7 @@
 // Widok racka (elewacja frontu/tyłu): montaż urządzeń rackowych przeciąganiem, sumy masy i mocy, eksport PDF.
-import { exportName } from './exportName.ts';
+import { exportName, rememberDir } from './exportName.ts';
+import { roomOptions, lockedReason } from './roomsUi.ts';
+import { locationLabel, locationOf, assignCmd } from '../src/location.ts';
 import type { Store, Mutator } from '../src/store.ts';
 import type { Project } from '../src/types.ts';
 import { rackCmd, rackContents, rackFit, holder, itemInfo, mountProblem, firstFree, rackTotals, slotsFor, slotRange, newRackId, type Mount, type Rack, type Face, type Slot } from '../src/racks.ts';
@@ -38,9 +40,7 @@ export function createRack(ctx: RackCtx) {
   const panel = document.createElement('div'); panel.id = 'rackpanel';
   panel.style.cssText = 'position:absolute;right:8px;top:var(--top,62px);bottom:36px;width:270px;overflow:auto;background:rgba(18,18,18,.94);border:1px solid #2A2A2A;border-radius:8px;padding:12px;box-sizing:border-box';
   host.appendChild(panel);
-  const st = document.createElement('style');
-  st.textContent = '#rackbar button,#rackpanel button{min-height:44px;padding:0 12px;border-radius:6px;border:1px solid #2A2A2A;background:#121212;color:#fff;font-size:14px;cursor:pointer}#rackbar button:hover,#rackpanel button:hover{border-color:#00C853}#rackpanel h3{margin:12px 0 6px;font-size:11px;font-weight:500;color:#00C853;text-transform:uppercase;letter-spacing:.04em}#rackpanel h3:first-child{margin-top:0}#rackpanel .meta{font-size:12px;color:#B0B0B0;margin-bottom:6px}#rackpanel .li{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin:0 0 4px;text-align:left}#rackpanel .li small{color:#B0B0B0;font-size:11px}#rackpanel .li.sel{border-color:#00C853}';
-  document.head.appendChild(st);
+  // style paneli są w editor.html: Tauri dokleja nonce do style-src, więc <style> tworzony w JS byłby zablokowany
 
   let active = false, rackId: string | undefined, face: Face = 'front', selected: string | undefined;
   type Drag = { id: string; grab: number; fromList: boolean; sx: number; sy: number; x: number; y: number; moved: boolean };
@@ -87,7 +87,10 @@ export function createRack(ctx: RackCtx) {
     }
     const gm = geo(), inR = gm.inL + RACK_W, bottom = TOP + gm.units * gm.pxU;
     g.fillStyle = '#E0E0E0'; g.font = '500 15px Roboto,sans-serif'; g.textAlign = 'center';
-    g.fillText(`${rack.name} · ${rack.units} U · ${face === 'front' ? 'przód' : 'tył'}`, gm.inL + RACK_W / 2, TOP - 24); g.textAlign = 'left';
+    const loc = rackId ? locationLabel(S(), rackId) : undefined;
+    g.fillText(`${rack.name} · ${rack.units} U · ${face === 'front' ? 'przód' : 'tył'}`, gm.inL + RACK_W / 2, TOP - (loc ? 40 : 24));
+    if (loc) { g.fillStyle = '#64B5F6'; g.font = '13px Roboto,sans-serif'; g.fillText(loc, gm.inL + RACK_W / 2, TOP - 20); }
+    g.textAlign = 'left';
     // słupki z numeracją U
     g.fillStyle = '#1A1A1A'; g.fillRect(gm.outL, TOP - 6, RAIL, gm.units * gm.pxU + 12); g.fillRect(inR, TOP - 6, RAIL, gm.units * gm.pxU + 12);
     g.strokeStyle = '#2A2A2A'; g.lineWidth = 1; g.strokeRect(gm.outL + 0.5, TOP - 5.5, RACK_W + 2 * RAIL - 1, gm.units * gm.pxU + 11);
@@ -144,6 +147,7 @@ export function createRack(ctx: RackCtx) {
     const li = (id: string) => { const r = revOf(id), f = rackFit(S(), id)!; return `<button class="li${selected === id ? ' sel' : ''}" data-un="${id}"><span>${esc(nameOf(id))}</span><small>${esc(r ? `${r.manufacturer} ${r.model}` : '')} · ${f.heightU} U${f.widthFraction < 1 ? ' · ' + (f.widthFraction === 0.5 ? '1/2' : '1/3') + ' szer.' : ''}</small></button>`; };
     panel.innerHTML = `<h3>${esc(rack.name)}</h3>
       <div class="meta">${rack.units} U${rack.depthMm ? ` · głębokość ${rack.depthMm} mm` : ''}${rack.notes ? '<br>' + esc(rack.notes) : ''}</div>
+      ${(() => { const why = lockedReason(store, rackId); return `<label class="meta" style="display:block">Sala<select id="rk-room" style="display:block;width:100%;min-height:36px;margin-top:4px"${why ? ' disabled' : ''}>${roomOptions(store, locationOf(S(), rackId)?.spaceId)}</select></label>${why ? `<div class="meta">${esc(why)}</div>` : ''}`; })()}
       <div id="rk-tot" class="meta">Zajęte ${t.usedU} z ${rack.units} U · wolne ${t.freeU}<br>Masa: ${fmt(t.weightKg)} kg${t.weightUnknown ? ` (+${t.weightUnknown} bez danych)` : ''}<br>Pobór: ${fmt(t.powerW)} W, maks. ${fmt(t.powerMaxW)} W${t.powerUnknown ? ` (+${t.powerUnknown} bez danych)` : ''}</div>
       ${sel && selected ? `<h3>Zaznaczone</h3><div class="meta"><b style="color:#fff">${esc(nameOf(selected))}</b><br>${sm ? `${sm.rackId === rackId ? '' : 'w innym racku · '}U${sm.uStart}${(() => { const f = rackFit(S(), selected!); return f && f.heightU > 1 ? '–' + (sm.uStart + f.heightU - 1) : ''; })()} · ${sm.face === 'front' ? 'przód' : 'tył'}` : 'poza rackiem'}</div>
         ${sm ? '<button id="rk-un">Zdejmij z racka</button>' : '<button id="rk-auto" class="primary">Zamontuj w pierwszym wolnym</button>'}` : ''}
@@ -151,6 +155,7 @@ export function createRack(ctx: RackCtx) {
       ${unmounted.length ? `<div class="meta">Przeciągnij na rack albo kliknij i użyj przycisku.</div>${unmounted.map(([id]) => li(id)).join('')}` : '<div class="meta">Wszystkie urządzenia rackowe są zamontowane.</div>'}`;
     panel.querySelector('#rk-un')?.addEventListener('click', () => { dispatch('Zdejmij z racka', rackCmd.unmount(selected!)); });
     panel.querySelector('#rk-auto')?.addEventListener('click', () => autoMountSelected());
+    panel.querySelector('#rk-room')?.addEventListener('change', (ev) => { const sid = (ev.target as HTMLSelectElement).value || null; dispatch(sid ? 'Przenieś do sali' : 'Usuń przypisanie do sali', assignCmd.assign([rackId!], sid)); });
     for (const b of panel.querySelectorAll<HTMLButtonElement>('[data-un]')) {
       b.addEventListener('click', () => { selected = b.dataset.un; refresh(); });
       b.addEventListener('mousedown', (e) => { if (e.button !== 0) return; selected = b.dataset.un; drag = { id: selected!, grab: 0, fromList: true, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, moved: false }; });
@@ -224,7 +229,7 @@ export function createRack(ctx: RackCtx) {
   }
   bar.querySelector('#rk-new')!.addEventListener('click', () => {
     rackForm('Nowy rack', { name: `Rack ${racks().length + 1}`, units: 12 }, (v) => {
-      const id = newRackId(); store.dispatch(`Dodaj ${v.name}`, rackCmd.addRack(id, v)); rackId = id; ctx.changed(); refresh(); ctx.say(`Dodano ${v.name}`); return true;
+      const id = newRackId(); store.dispatch(`Dodaj ${v.name}`, rackCmd.addRack(id, v)); rackId = id; selected = undefined; ctx.changed(); refresh(); ctx.say(`Dodano ${v.name}`); return true;
     });
   });
   bar.querySelector('#rk-edit')!.addEventListener('click', () => {
@@ -243,7 +248,7 @@ export function createRack(ctx: RackCtx) {
       const get = async (u: string) => new Uint8Array(await (await fetch(u)).arrayBuffer());
       const r = await rackPdf(S(), { fonts: { latin: await get(latinUrl), latinExt: await get(latinExtUrl) }, projectName: S().name ?? 'Projekt', date: new Date().toISOString().slice(0, 10), onlyRackId: rackId });
       const target = await saveDialog({ filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: exportName(S().name, 'rack', rackId ? (S().racks?.[rackId] as any)?.name : 'wszystkie', 'pdf') });
-      if (!target) return;
+      if (!target) return; rememberDir(target);
       await invoke('save_autosave', { path: /\.pdf$/i.test(target) ? target : target + '.pdf', data: Array.from(r.bytes) });
       ctx.say(`Zapisano PDF racka (${r.pages} str.)`);
     } catch (e) { ctx.say('Błąd eksportu PDF: ' + String(e)); }
@@ -272,7 +277,7 @@ export function createRack(ctx: RackCtx) {
     canvas: cv,
     /** Do testów: środek komórki U (1 = dół) w współrzędnych strony; frac = położenie w poziomie 0–1. */
     pointOf(u: number, frac = 0.5): [number, number] { const gm = geo(); return [gm.inL + frac * RACK_W, yTop(u, gm) + gm.pxU / 2]; },
-    select: (id: string | undefined) => { selected = id; refresh(); },
+    select: (id: string | undefined) => { selected = id; const m = id ? holder(S(), id)?.mount : undefined; if (m?.rackId && S().racks?.[m.rackId]) rackId = m.rackId; refresh(); },
     setFace: (f: Face) => { face = f; refresh(); },
     setRack: (id: string) => { rackId = id; selected = undefined; refresh(); },
   };
