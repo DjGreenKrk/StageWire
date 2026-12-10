@@ -1,6 +1,6 @@
 import type { Project, Id } from './types.ts';
 import { U_MM } from './racks.ts';
-import { effectivePosition, inPlacedHolder, rackFootprint } from './plan.ts';
+import { effectivePosition, inPlacedHolder, rackFootprint, hasOutline, firstDrawnSpace } from './plan.ts';
 import { routesOf } from './routes.ts';
 import { cablePaths3d } from './lengths.ts';
 
@@ -20,10 +20,10 @@ const colorOf = (cat: string) => COLORS[cat.split('/')[0].trim().toLowerCase()] 
 const DEF_W = 400, DEF_D = 300, DEF_H = 100;
 export const RACK_FRAME_MM = 60; // ramka nad ostatnim U
 
-export function buildScene(p: Project, spaceId: Id | undefined = Object.keys(p.spaces ?? {})[0]): Scene3 {
+export function buildScene(p: Project, spaceId: Id | undefined = firstDrawnSpace(p) ?? Object.keys(p.spaces ?? {})[0]): Scene3 {
   const sp = spaceId ? (p.spaces?.[spaceId] as any) : undefined;
-  const bnd: number[][] = sp?.boundary ?? [];
-  const w = bnd.length ? Math.max(...bnd.map((q) => q[0])) - Math.min(...bnd.map((q) => q[0])) : 10000, d = bnd.length ? Math.max(...bnd.map((q) => q[1])) - Math.min(...bnd.map((q) => q[1])) : 10000;
+  const bnd: number[][] = sp?.boundary ?? [], noOutline = !!sp && !hasOutline(p, spaceId!); // sala bez obrysu (ADR-067): pusta podłoga
+  const w = noOutline ? 0 : bnd.length ? Math.max(...bnd.map((q) => q[0])) - Math.min(...bnd.map((q) => q[0])) : 10000, d = noOutline ? 0 : bnd.length ? Math.max(...bnd.map((q) => q[1])) - Math.min(...bnd.map((q) => q[1])) : 10000;
   const boxes: Box3[] = [], pls = Object.values<any>(p.placements ?? {}).filter((x) => x.spaceId === spaceId);
   for (const pl of pls) {
     const z0 = pl.position.z ?? 0, rot = pl.rotationDeg ?? 0;
@@ -52,7 +52,7 @@ export function buildScene(p: Project, spaceId: Id | undefined = Object.keys(p.s
   }
   const routes = spaceId ? Object.entries(routesOf(p, spaceId)).map(([id, r]) => ({ id, name: r.name, pts: r.points.map((q) => [q[0], q[1], q[2] ?? 0]) })) : [];
   const links: Scene3['links'] = cablePaths3d(p, spaceId).map((c) => ({ id: c.connectionId, a: c.pts[0], b: c.pts.at(-1)!, pts: c.pts, method: c.method }));
-  const boundary: number[][] = bnd.length ? bnd : [[0, 0], [w, 0], [w, d], [0, d]];
+  const boundary: number[][] = noOutline ? [] : bnd.length ? bnd : [[0, 0], [w, 0], [w, d], [0, d]];
   return { spaceId, spaceName: sp?.name, boundary, w, d, ceiling: sp?.ceilingHeightMm, boxes, routes, links };
 }
 

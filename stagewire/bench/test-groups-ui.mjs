@@ -17,7 +17,7 @@ const E = (fn, arg) => page.evaluate(fn, arg);
 const state = () => E(() => JSON.parse(JSON.stringify(window.__editor.store.state)));
 const u = (f) => '/@fs/' + path.join(root, 'src', f).split(path.sep).join('/');
 
-await E(async ([cu, pu, mu]) => {
+await E(async ([cu, pu, mu, lu]) => {
   const c = await import(cu), pl = await import(pu), m = await import(mu), st = window.__editor.store, d = (l, fn) => st.dispatch(l, fn);
   d('s1', pl.plan.addSpace('spc_a', 'Scena', 12000, 8000)); d('s2', pl.plan.addSpace('spc_b', 'FOH', 8000, 6000));
   for (const [id, n] of [['eqi_c1', 'Kamera 1'], ['eqi_c2', 'Kamera 2'], ['eqi_c3', 'Kamera 3']]) d('add', c.addFromCatalog('camera_sdi', n, id));
@@ -26,7 +26,8 @@ await E(async ([cu, pu, mu]) => {
   d('c2', m.cmd.connect({ instanceId: 'eqi_c2', portId: 'prt_sdiout' }, { instanceId: 'eqi_m', portId: 'prt_sdiin2' }, 'std/sdi-3g'));
   for (const [id, sp] of [['eqi_c1', 'spc_a'], ['eqi_c2', 'spc_a'], ['eqi_c3', 'spc_a'], ['eqi_m', 'spc_b']]) d('p', pl.plan.place(id, sp, 2000, 2000));
   window.__editor.plan.refresh();
-}, [u('catalog/index.ts'), u('plan.ts'), u('commands.ts')]);
+  d('rf', (await import(lu)).setRoomFrames(false)); // ADR-067: przy ramkach sal „Grupy wg sal” jest ukryte; ten test sprawdza grupy
+}, [u('catalog/index.ts'), u('plan.ts'), u('commands.ts'), u('location.ts')]);
 
 check('przyciski „Uporządkuj” i „Grupy…” widoczne w trybie schematu, ukryte na planie', (await page.isVisible('#b-layout')) && (await page.isVisible('#b-groups')));
 await page.click('#b-groups'); await page.waitForSelector('#grpdialog');

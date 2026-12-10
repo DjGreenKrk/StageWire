@@ -15,12 +15,14 @@
       "properties": {
         "defaultCableSlackMm": { "type": "number", "minimum": 0 },
         "stockCableLengthsMm": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 } },
-        "hideMountedDin": { "type": "boolean" }
+        "hideMountedDin": { "type": "boolean" },
+        "roomFrames": { "type": "boolean" }
       }
     },
     "registries": { "type": "object", "propertyNames": { "$ref": "#/$defs/registryKey" }, "additionalProperties": { "$ref": "#/$defs/registryEntry" } },
     "definitions": { "$ref": "#/$defs/idMap_definition" },
     "spaces": { "$ref": "#/$defs/idMap_any" },
+    "floors": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "type": "object", "required": ["name", "order"], "properties": { "name": { "type": "string", "minLength": 1 }, "order": { "type": "integer" } } } },
     "zones": { "$ref": "#/$defs/idMap_any" },
     "cabinets": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/cabinet" } },
     "racks": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/rack" } },
@@ -113,7 +115,7 @@
     "cabinet": {
       "type": "object",
       "required": ["name", "widthMm", "heightMm", "rows", "modules"],
-      "properties": {
+      "properties": { "assignedSpaceId": { "$ref": "#/$defs/id" },
         "name": { "type": "string", "minLength": 1 },
         "widthMm": { "type": "number", "minimum": 50 },
         "heightMm": { "type": "number", "minimum": 50 },
@@ -130,7 +132,7 @@
     "rack": {
       "type": "object",
       "required": ["name", "units"],
-      "properties": {
+      "properties": { "assignedSpaceId": { "$ref": "#/$defs/id" },
         "name": { "type": "string", "minLength": 1 },
         "units": { "type": "integer", "minimum": 1, "maximum": 60 },
         "widthIn": { "type": "number" },
@@ -146,6 +148,7 @@
         "definitionRevision": { "type": "integer", "minimum": 1 },
         "name": { "type": "string" },
         "zoneId": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "assignedSpaceId": { "$ref": "#/$defs/id" },
         "supply": { "enum": ["owned", "rental", "client", "unknown"] },
         "portOverrides": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" } },
         "din": {

@@ -4,6 +4,7 @@ import { cabinetContents, dinConflicts, type Cabinet } from './cabinets.ts';
 import { pointInPolygon } from './plan.ts';
 import { electricalNets } from './nets.ts';
 import { busbarContacts } from './busbar.ts';
+import { enclosureOf, locationOf, ownPlacementSpace } from './location.ts';
 
 const SOURCE_OK = new Set(['out', 'io', 'loop']);
 const SINK_OK = new Set(['in', 'io']);
@@ -99,6 +100,14 @@ export function validate(p: Project): Issue[] {
       else if (is.kind === 'unaligned') push('V-047', 'warning', is.busbar, `Ząb „${toothLabel(is.busbar, is.tooth)}” grzebienia „${nm(is.busbar)}” nie trafia w zacisk „${nm(is.body!)}” (moduł ${is.module}); przesuń grzebień lub aparat`);
       else push('V-050', 'info', is.busbar, `Ząb „${toothLabel(is.busbar, is.tooth)}” grzebienia „${nm(is.busbar)}” nie ma pod sobą aparatu (moduł ${is.module}); zabezpiecz nieużywany koniec`);
     }
+  }
+
+  // V-053 obiekt w obudowie (szafa, rack) z lokalizacją, który ma też własne położenie na planie w innej sali (ADR-067: wygrywa obudowa)
+  for (const id of [...Object.keys(p.equipment), ...Object.keys(p.cabinets ?? {})]) {
+    const enc = enclosureOf(p, id), own = ownPlacementSpace(p, id); if (!enc || !own) continue;
+    const loc = locationOf(p, id); if (!loc || loc.spaceId === own) continue;
+    const name = ((p.equipment[id] ?? p.cabinets?.[id]) as any)?.name ?? id, en = ((enc.kind === 'cabinet' ? p.cabinets?.[enc.id] : p.racks?.[enc.id]) as any)?.name ?? enc.id;
+    push('V-053', 'warning', id, `„${name}” jest zamontowany w ${en} (sala ${p.spaces?.[loc.spaceId]?.name ?? loc.spaceId}), ale ma też własne położenie na planie w sali ${p.spaces?.[own]?.name ?? own}. Zdejmij je z planu.`);
   }
 
   // V-030 obiekt na planie poza obrysem sali (środek rack, szafy, urządzenia lub bryły leży poza obrysem)

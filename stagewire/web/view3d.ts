@@ -57,6 +57,7 @@ export function createView3d(ctx: View3dCtx) {
       g.stroke(); g.restore();
       g.strokeStyle = '#3A3A44'; g.lineWidth = 2; g.beginPath(); floor.forEach((q, i) => (i ? g.lineTo(q!.x, q!.y) : g.moveTo(q!.x, q!.y))); g.closePath(); g.stroke();
     }
+    if (scene.spaceId && !bnd.length) { g.fillStyle = '#9A9AA6'; g.font = '16px Roboto, sans-serif'; g.textAlign = 'center'; g.fillText('Sala nie ma jeszcze obrysu', W / 2, H / 2); g.textAlign = 'start'; } // ADR-067
     // sufit: słupki w wierzchołkach i obrys (linie przerywane)
     if (scene.ceiling) {
       g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1;

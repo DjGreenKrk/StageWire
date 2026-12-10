@@ -127,6 +127,9 @@ export interface Cable {
   [k: string]: unknown;
 }
 
+/** Piętro budynku (ADR-067): nazwa i kolejność na schemacie. */
+export interface Floor { name: string; order: number }
+
 export interface Project {
   formatVersion: string;
   id: Id;
@@ -140,6 +143,7 @@ export interface Project {
   registries: Record<string, RegistryEntry>;
   definitions: Record<Id, Definition>;
   spaces?: Record<Id, any>;
+  floors?: Record<Id, Floor>;
   zones?: Record<Id, any>;
   racks?: Record<Id, any>;
   cabinets?: Record<Id, any>;

@@ -2,6 +2,7 @@
 import type { Store } from '../src/store.ts';
 import { groupCmd, groupsOf, GROUP_COLORS } from '../src/groups.ts';
 import { newId } from '../src/ids.ts';
+import { roomFramesOn } from '../src/location.ts';
 
 export interface GroupUiCtx { store: Store; say(m: string): void; changed(): void }
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -26,6 +27,7 @@ export function createGroupUi(c: GroupUiCtx) {
       const names = new Set(groupsOf(store.state).map(([, g]) => g.name)); let n = names.size + 1, nm = `Grupa ${n}`; while (names.has(nm)) nm = `Grupa ${++n}`;
       const id = newId('grp'); if (run('Dodaj grupę', groupCmd.add(id, nm, [], GROUP_COLORS[names.size % GROUP_COLORS.length]))) { sel = id; render(); }
     });
+    if (roomFramesOn(store.state)) q('#g-rooms').style.display = 'none'; // ramki sal (ADR-067) zastępują grupy wg sal
     q('#g-rooms').addEventListener('click', () => { if (run('Grupy wg sal', groupCmd.fromRooms((n) => Array.from({ length: n }, () => newId('grp'))))) { sel = groupsOf(store.state)[0]?.[0]; render(); c.say('Utworzono grupy z sal'); } });
     function render() {
       const gs = groupsOf(store.state); if (sel && !gs.some(([id]) => id === sel)) sel = undefined; sel ??= gs[0]?.[0];
