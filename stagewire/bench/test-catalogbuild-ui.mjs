@@ -64,7 +64,7 @@ await page.click('#b-cab'); await page.click('#b-cab');
 // --- aktualizacja projektu (menu) ---
 await page.click('#b-burger'); await page.click('#b-upgrade'); await page.waitForSelector('#upgdialog');
 const ut = await page.textContent('#upgdialog');
-check('okno „Aktualizacja projektu”: pokazuje wersję formatu i że nowy projekt jest aktualny', ut.includes('Format pliku: 1.0.0-draft') && ut.includes('Projekt jest aktualny'), ut.slice(0, 120));
+check('okno „Aktualizacja projektu”: pokazuje wersję formatu i że nowy projekt jest aktualny', /Format pliku: (\S+) · format tej wersji programu: \1\./.test(ut) && ut.includes('Projekt jest aktualny'), ut.slice(0, 120));
 await page.click('#up-close'); check('okno zamyka się', !(await page.$('#upgdialog')));
 // upuszczenie z listy na plan sali
 await E(async (pu) => { const pl = await import(pu); window.__editor.store.dispatch('sala', pl.plan.addSpace('spc_t', 'Sala testowa', 12000, 8000)); }, u('plan.ts'));
