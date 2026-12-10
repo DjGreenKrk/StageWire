@@ -25,6 +25,12 @@ describe('pakiety wbudowane', () => {
   it('dane wygenerowane nie udają zweryfikowanych', () => {
     for (const p of packs) for (const d of p.devices) if (d.source.generated) expect(sourceTrust(d.source), `${p.id}/${d.key}`).not.toBe('verified');
   });
+  it('pakiety z historią zmian opisują bieżącą wersję (nowe pakiety StageWire muszą ją mieć)', () => {
+    for (const p of packs) {
+      if (p.id.startsWith('stagewire-') && p.id !== 'stagewire-starter') expect(p.changelog?.length, `${p.id}: changelog`).toBeGreaterThan(0);
+      if (p.changelog) expect(p.changelog.some((c) => c.version === p.version), `${p.id} ${p.version}`).toBe(true);
+    }
+  });
   it('kategorie należą do słownika grup (DEVICE-DB §4)', () => {
     for (const p of packs) for (const d of p.devices) expect(CATEGORY_GROUPS, `${p.id}/${d.key}: ${d.category}`).toContain(d.category.split(' / ')[0]);
   });

@@ -608,5 +608,14 @@
       ]
     }
   },
-  "devices": []
+  "devices": [],
+  "changelog": [
+    {
+      "version": "1.3.0",
+      "date": "2026-12-10",
+      "changes": [
+        "Nowe wpisy: AES50, ULTRANET, ADAT i TOSLINK, RF (antena), synchronizacja wideo, USB Mini-B, Mini-DIN 8 oraz pasujące typy kabli."
+      ]
+    }
+  ]
 }

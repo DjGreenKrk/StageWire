@@ -10,6 +10,7 @@ import { traceSignal, traceText, hopName, fmtLen, END_LABEL } from './signalTrac
 import { readdirSync, statSync, existsSync } from 'node:fs';
 import { validatePack, sourceTrust, TRUST_LABEL, PACK_FORMAT, type Pack } from './pack.ts';
 import { starterRegistries, installPack } from './catalog/index.ts';
+import { diffPacks } from './packDiff.ts';
 
 function load(path: string): Project {
   const bytes = readFileSync(path);
@@ -111,13 +112,25 @@ ${files.length} plików, ${devices} urządzeń, ${unverified} niezweryfikowanych
       ],
       source: { kind: 'datasheet', ref: 'Nazwa i wersja dokumentu producenta', verified: new Date().toISOString().slice(0, 10) },
     }],
+  changelog: [{ version: '1.0.0', date: new Date().toISOString().slice(0, 10), changes: ['Pierwsza wersja pakietu.'] }],
   };
   writeFileSync(args[2], JSON.stringify(skeleton, null, 2) + '\n'); console.log('Utworzono szkielet pakietu: ' + args[2]);
+} else if (cmd === 'packs' && args[0] === 'diff' && args[1] && args[2]) {
+  // porównanie dwóch wersji pakietu: zmiany, wymagane podniesienie wersji, changelog; kod wyjścia 1 przy problemach
+  const [a, b] = [args[1], args[2]].map((f) => JSON.parse(readFileSync(f, 'utf8')) as Pack);
+  const df = diffPacks(a, b);
+  console.log(`${a.id}: ${a.version} → ${b.version} (zmiana ${df.actual}, wymagana co najmniej ${df.required})`);
+  for (const [label, list] of [['dodane urządzenia', df.added], ['usunięte urządzenia', df.removed], ['zmienione urządzenia', df.changed], ['nowe porty', df.addedPorts], ['zmiany łamiące zgodność', df.breaking]] as const) if (list.length) console.log(`  ${label}: ${list.join(', ')}`);
+  const entry = b.changelog?.find((c) => c.version === b.version);
+  if (entry) { console.log(`  changelog ${entry.version}${entry.date ? ` (${entry.date})` : ''}:`); for (const c of entry.changes) console.log(`    - ${c}`); }
+  for (const pr of df.problems) console.error(`✗ ${pr}`);
+  if (!df.problems.length) console.log('✓ wersja i changelog zgodne ze zmianami');
+  process.exit(df.problems.length ? 1 : 0);
 } else if (cmd === 'packs' && args[0] === 'list' && args[1]) {
   const rep = validatePack(JSON.parse(readFileSync(args[1], 'utf8')), starterRegistries);
   if (!rep.pack) { console.error(rep.errors.join('\n')); process.exit(1); }
   console.table(rep.pack.devices.map((d) => ({ klucz: d.key, producent: d.manufacturer, model: d.model, kategoria: d.category, porty: d.ports.length, zrodlo: d.source.kind, dane: TRUST_LABEL[sourceTrust(d.source)] })));
 } else {
-  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli trace <plik> <urządzenie> <port> [--active]   (Signal Trace: tor sygnału od portu)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>');
+  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli trace <plik> <urządzenie> <port> [--active]   (Signal Trace: tor sygnału od portu)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>\n  cli packs diff <stary.swpack.json> <nowy.swpack.json>   (zmiany, wymagana wersja, changelog)');
   process.exit(64);
 }

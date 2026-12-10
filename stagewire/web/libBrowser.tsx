@@ -111,7 +111,15 @@ function Detail({ e, armed, onArm, onAdd, onExport, onCopy, onEdit, onDelete }: 
     <h3>{e.model}</h3><div className="sw-hint">{e.manufacturer} · {e.category}</div>
     {d.description && <p style={{ margin: '8px 0', fontSize: 13 }}>{d.description}</p>}
     <div className="sw-kv">{dim}{d.weightKg !== undefined && ` · ${d.weightKg} kg`}{d.powerW !== undefined && ` · ${d.powerW} W`}{d.rackUnits && ` · rack ${d.rackUnits.heightU} U`}{d.dinModules && ` · ${d.dinModules} mod. DIN`}</div>
-    <div className="sw-kv">Dane: {TRUST_LABEL[t]} ({s.kind}{s.ref ? `, ${s.ref}` : ''}{s.verified ? `, sprawdzono ${s.verified}` : ''})<br />Pakiet: {e.packName} {e.packVersion}</div>
+    <div id="bw-prov" className="sw-kv">
+      <div>Dane: <b style={{ color: TRUST_COLOR[t] }}>{TRUST_LABEL[t]}</b> · {SOURCE_LABEL[s.kind] ?? s.kind}{s.hardwareRevision ? `, wersja sprzętu ${s.hardwareRevision}` : ''}</div>
+      {s.ref && <div>Dokument: {s.ref}</div>}
+      {s.url && <div style={{ wordBreak: 'break-all', userSelect: 'text' }}>Adres: {s.url}</div>}
+      <div>{s.verified ? `Sprawdzono: ${s.verified}` : 'Nie sprawdzono z dokumentem ani egzemplarzem'}{s.generated ? ' · dane wygenerowane automatycznie' : ''}</div>
+      {s.note && <div>Uwagi: {s.note}</div>}
+      <div>Pakiet: {e.packName} {e.packVersion} · licencja: {e.pack.license}{e.pack.author ? ` · autor: ${e.pack.author}` : ''}</div>
+      {(() => { const ch = e.pack.changelog?.find((x) => x.version === e.packVersion); return ch && <div id="bw-changes">Zmiany w {ch.version}{ch.date ? ` (${ch.date})` : ''}: {ch.changes.join(' ')}</div>; })()}
+    </div>
     <div className="sw-hint" style={{ margin: '8px 0 2px' }}>Porty ({e.ports.length})</div>
     <div style={{ maxHeight: '22vh', overflow: 'auto' }}>{e.ports.map((p, i) => <div className="sw-portline" key={i}><span>{p.label}</span><span>{sn(p.signals[0])} · {p.direction === 'in' ? 'we' : p.direction === 'out' ? 'wy' : p.direction === 'io' ? 'we/wy' : 'przelot'}</span></div>)}</div>
     <div className="sw-actions">
@@ -120,6 +128,9 @@ function Detail({ e, armed, onArm, onAdd, onExport, onCopy, onEdit, onDelete }: 
       {mine && <><Button id="bw-edit" onClick={onEdit}>Edytuj…</Button><Button id="bw-del" variant="danger" onClick={() => (armed ? onDelete() : onArm())}>{armed ? 'Na pewno? Projekty zachowają swoje kopie' : 'Usuń z moich'}</Button></>}
     </div></>);
 }
+
+const SOURCE_LABEL: Record<string, string> = { datasheet: 'karta katalogowa', manual: 'instrukcja producenta', measured: 'sprawdzone na egzemplarzu', estimated: 'szacunek', generic: 'urządzenie ogólne', custom: 'własne opracowanie' };
+const TRUST_COLOR: Record<string, string> = { verified: '#00C853', unverified: '#FFD54F', approximate: '#FF9100', generic: 'inherit' };
 
 /** Autor i licencja trafiają do pliku (potrzebne, gdy urządzenie ma być udostępnione). */
 function ExportForm({ e, onGo }: { e: CatalogEntry; onGo(author: string, license: string): void }) {

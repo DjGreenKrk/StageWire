@@ -248,5 +248,14 @@
         "generated": true
       }
     }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-10",
+      "changes": [
+        "Pierwsza wersja: 2 urządzenia wideo z kart katalogowych (niezweryfikowane)."
+      ]
+    }
   ]
 }

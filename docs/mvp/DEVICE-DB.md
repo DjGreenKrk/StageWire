@@ -174,6 +174,10 @@ Przy imporcie pliku o id już wczytanego pakietu program pokazuje, co się zmien
 
 **Zasady dla autorów pakietów:** poprawka opisu lub parametrów → podnieś wersję patch; nowy port lub urządzenie → minor; usunięcie albo zmiana klucza portu → unikaj (jeśli port naprawdę nie istnieje, usuń go, ale wiedz, że użytkownik zobaczy ostrzeżenie o utraconych połączeniach).
 
+**Historia zmian (`changelog`, opcjonalnie):** lista wpisów `{ "version": "1.1.0", "date": "2026-12-10", "changes": ["Nowy port USB w KD-1"] }`, najnowszy pierwszy. Walidator ostrzega, gdy pakiet ma historię, ale bez wpisu dla bieżącej `version`; przeglądarka biblioteki pokazuje zmiany bieżącej wersji przy urządzeniu. Szkielet z `packs new` zawiera pierwszy wpis.
+
+**Sprawdzenie numeru wersji:** `npm run cli -- packs diff <stary.swpack.json> <nowy.swpack.json>` wypisuje dodane, usunięte i zmienione urządzenia, nowe porty i zmiany łamiące zgodność, a potem porównuje zmianę numeru z wymaganą (usunięcie → major, dodanie → minor, inna zmiana treści → patch) i sprawdza wpis w `changelog`. Kod wyjścia 1, gdy wersja jest za niska albo brakuje wpisu.
+
 ## 11. Rejestry i zależności
 
 - Klucze `std/…` należą do słownika StageWire (pakiety wbudowane). Pakiet może ich **używać** bez żadnej deklaracji. Może też dołączyć **identyczną** kopię wpisu `std/…` (np. dla wygody lektury), ale nie może zdefiniować go inaczej.
