@@ -259,7 +259,7 @@ Lista kontrolna do wykonania w bramce i przy każdej zmianie zakresu. Wynik prze
 | Czy plan prowadzi do MVP? | Tak: M1–M7 pokrywają F-01…F-13; mapowanie poniżej |
 | Czy nie zaprojektowano zbyt skomplikowanego rozwiązania? | Największe ryzyko to własny silnik edytora (R2) i rewizje definicji (R3); oba mają bramki i plany awaryjne. Rewizje podstawowe należą do F-04 [M]; F-19 [S] to tylko zaawansowany upgrade. Wariant fork-only wymaga **zmiany ADR-004 oraz kryteriów F-04 i TS-13a**, nie samego usunięcia F-19 |
 | Czy model nie wymusi przepisywania aplikacji? | Pola „R" (rezerwa) i `ext` pokrywają: gender, orientację 3D, multicore, warstwę przepływów, sieć tras; kolekcje jako mapy i stabilne ID wspierają sync |
-| Czy technologie nadają się do projektu open source za darmo? | Kandydaci MIT/Apache; audyt licencji w Etapie 0 (R9) |
+| Czy technologie nadają się do darmowego projektu z dostępnym kodem (source-available, ADR-032)? | Kandydaci MIT/Apache; audyt licencji w Etapie 0 (R9) |
 
 ### 8.1 Pokrycie funkcji przez etapy
 
