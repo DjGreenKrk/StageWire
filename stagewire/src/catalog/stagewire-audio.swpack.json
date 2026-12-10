@@ -1281,5 +1281,14 @@
         "generated": true
       }
     }
+  ],
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-10",
+      "changes": [
+        "Pierwsza wersja: 8 urządzeń audio z kart katalogowych (niezweryfikowane)."
+      ]
+    }
   ]
 }

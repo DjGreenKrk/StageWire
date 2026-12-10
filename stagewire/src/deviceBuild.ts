@@ -44,6 +44,48 @@ export function expandPreset(p: PortPreset, count: number, existing: PackPort[])
   return out;
 }
 
+/** Słownik kategorii (DEVICE-DB §4): podpowiedzi w kreatorze, także dla kategorii, których jeszcze nie ma w bibliotece. */
+export const CATEGORY_DICTIONARY = [
+  'wideo / kamery', 'wideo / źródła', 'wideo / przełączanie', 'wideo / konwertery', 'wideo / wyświetlacze', 'wideo / LED', 'wideo / nagrywanie i streaming',
+  'audio / pulpity', 'audio / stageboxy', 'audio / mikrofony', 'audio / głośniki', 'audio / DI i konwertery', 'audio / interkom',
+  'oświetlenie / pulpity', 'oświetlenie / oprawy', 'oświetlenie / węzły DMX', 'sieć / switche', 'sieć / routery i AP', 'sieć / światłowody',
+  'sterowanie', 'synchronizacja', 'zasilanie', 'rigging',
+];
+
+/** Szablon kategorii: typowy zestaw portów na start (liczby do poprawienia według dokumentu urządzenia). */
+export interface CategoryTemplate { category: string; label: string; items: [presetId: string, count: number][] }
+export const CATEGORY_TEMPLATES: CategoryTemplate[] = [
+  { category: 'wideo / kamery', label: 'kamera: SDI i HDMI, LAN', items: [['sdi-out', 1], ['hdmi-out', 1], ['lan', 1]] },
+  { category: 'wideo / przełączanie', label: 'mikser wizji: 4 × HDMI, 2 × SDI, wyjścia, LAN', items: [['hdmi-in', 4], ['sdi-in', 2], ['hdmi-out', 1], ['sdi-out', 2], ['lan', 1], ['iec-in', 1]] },
+  { category: 'wideo / konwertery', label: 'konwerter: HDMI wejście, SDI wyjście', items: [['hdmi-in', 1], ['sdi-out', 1]] },
+  { category: 'wideo / wyświetlacze', label: 'wyświetlacz: 2 × HDMI, LAN, zasilanie', items: [['hdmi-in', 2], ['lan', 1], ['iec-in', 1]] },
+  { category: 'audio / pulpity', label: 'pulpit: 16 × XLR wej., 8 × XLR wyj., LAN', items: [['xlr-in', 16], ['xlr-out', 8], ['lan', 1], ['iec-in', 1]] },
+  { category: 'audio / stageboxy', label: 'stagebox: 16 × XLR wej., 8 × XLR wyj., 2 × LAN', items: [['xlr-in', 16], ['xlr-out', 8], ['lan', 2], ['iec-in', 1]] },
+  { category: 'audio / mikrofony', label: 'mikrofon: XLR wyjście', items: [['xlr-out', 1]] },
+  { category: 'audio / głośniki', label: 'kolumna aktywna: XLR wej., XLR przelot, zasilanie', items: [['xlr-in', 1], ['xlr-out', 1], ['iec-in', 1]] },
+  { category: 'oświetlenie / oprawy', label: 'oprawa: DMX wej./wyj., powerCON', items: [['dmx-in', 1], ['dmx-out', 1], ['powercon-in', 1]] },
+  { category: 'oświetlenie / węzły DMX', label: 'węzeł: LAN, 2 × DMX wyjście', items: [['lan', 1], ['dmx-out', 2]] },
+  { category: 'sieć / switche', label: 'switch: 8 × LAN, 2 × światłowód, zasilanie', items: [['lan', 8], ['fiber', 2], ['iec-in', 1]] },
+];
+export const templateFor = (category: string): CategoryTemplate | undefined => CATEGORY_TEMPLATES.find((t) => t.category === category.trim());
+/** Porty z szablonu kategorii, dopisane za istniejącymi (zestawy niedostępne w rejestrach są pomijane). */
+export function applyTemplate(t: CategoryTemplate, existing: PackPort[], reg: Record<string, RegistryEntry | undefined>): PackPort[] {
+  const avail = new Map(presetsAvailable(reg).map((p) => [p.id, p])), out = [...existing];
+  for (const [id, n] of t.items) { const p = avail.get(id); if (p) out.push(...expandPreset(p, n, out)); }
+  return out.slice(existing.length);
+}
+/** Kopia portów innego urządzenia (np. podobnego modelu): klucze kolidujące z istniejącymi dostają przyrostek, etykiety zostają. */
+export function copyPorts(from: PackPort[], existing: PackPort[]): PackPort[] {
+  const used = new Set(existing.map((e) => e.key.replace(/[-_]/g, '')));
+  return from.map((p) => {
+    let key = p.key, k = 2; while (used.has(key.replace(/[-_]/g, ''))) key = `${p.key}-${k++}`; used.add(key.replace(/[-_]/g, ''));
+    const q: PackPort = { ...p, key, signals: [...p.signals] };
+    if (p.electrical) q.electrical = { ...p.electrical };
+    if (p.terminal) q.terminal = JSON.parse(JSON.stringify(p.terminal));
+    return q;
+  });
+}
+
 export interface DeviceForm {
   manufacturer: string; model: string; category: string; tags?: string[]; description?: string;
   dimensionsMm?: { width: number; depth: number; height: number } | null; weightKg?: number | null; powerW?: number | null; powerMaxW?: number | null;
