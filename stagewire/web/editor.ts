@@ -47,6 +47,7 @@ import { planConnection, bestPort, usageOf, portKey, type Plan, type Usage } fro
 import { openBulkPatch } from './bulkPatchUi.ts';
 import { openTrace } from './traceUi.ts';
 import type { Trace } from '../src/signalTrace.ts';
+import { openReplaceDevice } from './replaceDeviceUi.ts';
 import type { PortRef } from '../src/types.ts';
 import { CanvasBackend } from './canvasBackend.ts';
 import type { Camera } from './types.ts';
@@ -749,6 +750,7 @@ function renderProps() {
     ${outdated ? `<button id="p-upg">Zaktualizuj do rewizji ${def.latestRevision}</button>` : ''}
     <button id="p-bulk">Połącz zakres portów…</button>
     <button id="p-trace">Śledź sygnał…</button>
+    <button id="p-repl">Zamień urządzenie…</button>
     ${roomField(id)}<button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
   bindRoomField(el, id);
   const nm = el.querySelector('#p-name') as HTMLInputElement;
@@ -763,6 +765,7 @@ function renderProps() {
   el.querySelector('#p-del')!.addEventListener('click', () => void removeSelected(id));
   el.querySelector('#p-bulk')!.addEventListener('click', () => bulkPatch(id));
   el.querySelector('#p-trace')!.addEventListener('click', () => openTrace({ store, say, highlight: setTrace }, id));
+  el.querySelector('#p-repl')!.addEventListener('click', () => openReplaceDevice({ store, say, applied: () => { rebuild(); revalidate(); draw(); renderProps(); } }, id));
 }
 /** Podświetlenie toru Signal Trace na schemacie i planie; undefined wyłącza (także Esc na schemacie). */
 function setTrace(t: Trace | undefined) {
