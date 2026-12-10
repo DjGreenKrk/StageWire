@@ -6,6 +6,7 @@ Wszystkie istotne zmiany StageWire są dokumentowane w tym pliku. Format wzorowa
 
 ### Dodano
 
+- Rack Designer: kolizje głębokości przód/tył i urządzenia głębsze niż rack (V-061; brak danych = „nie da się ocenić”, V-062), bilans masy, poboru i ciepła (BTU/h) z liczbą urządzeń bez danych, zaślepki wolnych U i akcesoria w zestawieniu (BOM, CSV), duplikowanie racka z zawartością (połączenia zewnętrzne nie są kopiowane, potwierdzenie przed wykonaniem), elewacja przodu i tyłu w skali 1:1 z etykietą na drzwi (PDF),
 - trasy kablowe (ADR-068): rodzaj trasy (koryto, rura, najazd, kratownica, zejście), zapas montażowy na trasie, przekrój użytkowy i dopuszczalne wypełnienie z oceną zapełnienia (brak danych ≠ 0%, ostrzeżenie V-060), poziom pięter w długościach między piętrami, średnica kabla, długość geometryczna i dobrana w liście kabli i CSV; format projektu 1.2.0-draft z migracją,
 - szablony systemów: zapis zaznaczonych urządzeń z połączeniami, kablami (bez numerów), definicjami i układem jako szablon, porty graniczne dla połączeń spoza zaznaczenia; wstawienie z nowymi ID jako jeden krok cofania, definicje brakujące w projekcie dołączane z szablonu; biblioteka szablonów w programie (Menu → Szablony systemów…), eksport i import plików `stagewire-template/1`,
 - kody QR na etykietach kabli (`stagewire:<projekt>/<kabel>`, lokalne identyfikatory, bez serwera i danych osobowych; moduł ≥ 0,4 mm, bok kodu 18–24 mm), kolumna QR w CSV etykiet, arkusze Avery L7160 (21 × 63,5 × 38,1 mm) i L7165 (8 × 99,1 × 67,7 mm); nowy projekt dostaje unikalny identyfikator,

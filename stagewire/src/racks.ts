@@ -11,7 +11,7 @@ import { locationOf, keepRoom } from './location.ts';
 export const U_MM = 44.45;
 export type Face = 'front' | 'rear';
 export type Slot = 'full' | 'left' | 'center' | 'right';
-export interface Rack { name: string; units: number; widthIn: number; depthMm?: number; notes?: string }
+export interface Rack { name: string; units: number; widthIn: number; depthMm?: number; notes?: string; assignedSpaceId?: Id; accessories?: { kind: string; name: string; qty: number }[]; blanks?: boolean }
 export interface Mount { rackId: Id; uStart: number; face: Face; slot: Slot }
 
 export const MAX_UNITS = 60;
