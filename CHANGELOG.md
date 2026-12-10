@@ -34,6 +34,10 @@ Wszystkie istotne zmiany StageWire są dokumentowane w tym pliku. Format wzorowa
 - podkład wysokiej rozdzielczości rysowany z poziomów mipmap (8192 × 5120 px: z ok. 361 ms do ok. 17 ms na klatkę),
 - nazwy plików eksportu zawierają nazwę projektu i obiektu.
 
+### Poprawiono
+
+- piętra i sale po teście w Tauri (#10): Parter to P0 (skrót piętra z nazwy), podpis lokalizacji bloku nie gubi pozycji U, PDF racka podaje lokalizację, sala z samym rackiem ma ramkę, „→” w PDF nie zamienia się na „?”, rysunek PDF schematu wypełnia arkusz, etykieta „cofnij” po „Uporządkuj”.
+
 ### Znane ograniczenia
 
 - format projektu `1.0.0-draft` może się zmienić,

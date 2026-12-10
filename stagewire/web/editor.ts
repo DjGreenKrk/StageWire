@@ -123,7 +123,7 @@ const autosaver = inTauri ? new Autosaver(store, io, undefined, { idleMs: Number
 if (autosaver && restored) { autosaver.forceDirty(); autosaver.notify(); }
 const FILTERS = [{ name: 'Projekt StageWire', extensions: ['sw'] }];
 const nameOf = (p: string) => p.split(/[\\/]/).pop()!;
-function setTitle() { document.title = `${autosaver?.dirty ? '● ' : ''}${projectPath ? nameOf(projectPath) : 'Nowy projekt'} — StageWire`; }
+function setTitle() { document.title = `${autosaver?.dirty ? '● ' : ''}${projectPath ? nameOf(projectPath) : 'Nowy projekt'} — StageWire`; renderStat(); } // pasek statusu też: etykieta „cofnij” po każdej zmianie, nie tylko po walidacji
 
 /** Zapis; bez ścieżki (nowy projekt) lub `as` = okno „Zapisz jako”. Zwraca false, gdy użytkownik anulował lub zapis się nie udał. */
 async function saveProject(as = false): Promise<boolean> {
@@ -247,8 +247,11 @@ function revalidate() {
   recolorEdges();
   rec('validate', now() - t);
   autosaver?.notify(); setTitle(); renderProps(); planApi?.refresh(); rackApi?.refresh(); cabApi?.refresh(); v3Api?.refresh(); refreshCatalog();
-  const s = store.state;
-  document.getElementById('stat')!.innerHTML =
+}
+/** Pasek statusu (liczniki, uwagi walidacji, etykieta „cofnij”); wołany także po zmianach bez walidacji, np. „Uporządkuj”. */
+function renderStat() {
+  const s = store?.state, el = document.getElementById('stat'); if (!s || !el) return;
+  el.innerHTML =
     `${autosaver?.dirty ? '<b>●</b> niezapisane · ' : ''}<b>${Object.keys(s.equipment).length}</b> urządzeń · <b>${Object.keys(s.connections).length}</b> połączeń · uwagi walidacji: <a href="#" id="issues-link" style="color:${issues ? '#FFD54F' : '#00C853'};font-weight:500">${issues}</a> · cofnij: ${store.undoLabel ?? '—'}`;
 }
 let planApi: ReturnType<typeof createPlan> | undefined;
@@ -1141,12 +1144,12 @@ planApi = createPlan({ store, W, H, say, changed: () => revalidate(), select: (i
   dinLabel(); dinLabelRef = () => { dinLabel(); rfLabel(); };
   document.getElementById('b-layout')!.onclick = () => {
     if (!Object.keys(store.state.equipment).length) { say('Brak urządzeń do ułożenia'); return; }
-    store.dispatch('Uporządkuj schemat', setNodePositions(autoLayout(store.state)));
+    const changedN = store.dispatch('Uporządkuj schemat', setNodePositions(autoLayout(store.state)));
     rebuild(); autosaver?.notify(); setTitle();
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const [id, n] of Object.entries(view.nodes)) { if (!store.state.equipment[id] && !store.state.cabinets?.[id]) continue; if (store.state.equipment[id] && hiddenOnDiagram(store.state, id)) continue; const [w, h] = nodeSize(store.state, id); x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + w); y1 = Math.max(y1, n.y + h); }
     if (isFinite(x0)) { cam.x = (x0 + x1) / 2; cam.y = (y0 + y1) / 2; cam.zoom = Math.min(1.2, Math.max(0.05, Math.min((W - 60) / (x1 - x0 + 120), (H - 140) / (y1 - y0 + 120)))); }
-    draw(); say('Schemat uporządkowany od źródeł do odbiorników (Ctrl+Z cofa)');
+    draw(); say(changedN ? 'Schemat uporządkowany od źródeł do odbiorników (Ctrl+Z cofa)' : 'Schemat jest już uporządkowany: nic do cofania');
   };
   window.addEventListener('resize', () => {
   W = window.innerWidth; H = window.innerHeight - 28;

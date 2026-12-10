@@ -1,6 +1,7 @@
 import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { bboxOf, type DrawList, type Prim } from './drawlist.ts';
+import { pdfSafe } from './pdfText.ts';
 
 export interface PdfFonts { latin: Uint8Array; latinExt: Uint8Array }
 export interface PdfOptions {
@@ -53,7 +54,7 @@ export async function exportPlanPdf(dl: DrawList, o: PdfOptions): Promise<Uint8A
     let cx = x;
     let run = ''; let runFont: PDFFont | null = null;
     const flush = () => { if (run && runFont) { pg.drawText(run, { x: cx, y, size: sizePt, font: runFont, color: col }); cx += runFont.widthOfTextAtSize(run, sizePt); } run = ''; };
-    for (const ch of s) {
+    for (const ch of pdfSafe(s, (cp) => sets.get(latin)!.has(cp) || sets.get(ext)!.has(cp))) {
       const cp = ch.codePointAt(0)!;
       const f = sets.get(latin)!.has(cp) ? latin : sets.get(ext)!.has(cp) ? ext : null;
       const use = f ?? latin;

@@ -2,6 +2,7 @@ import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import type { Project } from './types.ts';
 import type { PdfFonts } from './render/pdfExport.ts';
+import { pdfSafe } from './render/pdfText.ts';
 import { cabinetContents, cabinetTotals, cabinetWiring, type Cabinet, type PortRef } from './cabinets.ts';
 import { locationLabel } from './location.ts';
 /** Lokalizacja szafy na początku podtytułu strony (ADR-067), np. „P2 · Rozdzielnia R2 · ”. */
@@ -23,11 +24,11 @@ export async function cabinetPdf(p: Project, o: { fonts: PdfFonts; projectName: 
   const sets = new Map<PDFFont, Set<number>>([[latin, new Set(latin.getCharacterSet())], [ext, new Set(ext.getCharacterSet())]]);
   const black = rgb(0, 0, 0), grey = rgb(0.45, 0.45, 0.45), light = rgb(0.88, 0.88, 0.88);
   const fontFor = (cp: number): PDFFont | null => (sets.get(latin)!.has(cp) ? latin : sets.get(ext)!.has(cp) ? ext : null);
-  const width = (s: string, size: number) => { let w = 0; for (const ch of s) { const f = fontFor(ch.codePointAt(0)!); w += (f ?? latin).widthOfTextAtSize(f ? ch : '?', size); } return w; };
+  const width = (s: string, size: number) => { let w = 0; for (const ch of pdfSafe(s, (cp) => !!fontFor(cp))) { const f = fontFor(ch.codePointAt(0)!); w += (f ?? latin).widthOfTextAtSize(f ? ch : '?', size); } return w; };
   const draw = (page: PDFPage, s: string, xMm: number, yMm: number, size = FS, color = black) => {
     let x = xMm * PT, run = '', rf: PDFFont | null = null;
     const flush = () => { if (run && rf) { page.drawText(run, { x, y: yMm * PT, size, font: rf, color }); x += rf.widthOfTextAtSize(run, size); } run = ''; };
-    for (const ch of s) { const f = fontFor(ch.codePointAt(0)!); const use = f ?? latin; if (rf !== use) { flush(); rf = use; } run += f ? ch : '?'; }
+    for (const ch of pdfSafe(s, (cp) => !!fontFor(cp))) { const f = fontFor(ch.codePointAt(0)!); const use = f ?? latin; if (rf !== use) { flush(); rf = use; } run += f ? ch : '?'; }
     flush();
   };
   const fit = (s: string, mm: number, size = FS) => { if (width(s, size) <= mm * PT - 2) return s; let t = s; while (t.length > 1 && width(t + '…', size) > mm * PT - 2) t = t.slice(0, -1); return t + '…'; };

@@ -8,6 +8,8 @@ import { PAPERS } from './planPdf.ts';
 const MARGIN = 10, TITLE_H = 20;
 /** Jednostek diagramu na 1 mm papieru: przy 4,6 nazwa urządzenia (13 jedn.) ma ok. 8 pt, a blok urządzenia ok. 37 mm szerokości. */
 export const BASE_UNITS_PER_MM = 4.6;
+/** Największe powiększenie schematu ponad skalę bazową przy dopasowaniu do arkusza (tekst najwyżej ok. 1,5 × większy). */
+const MAX_ZOOM = 1.5;
 
 export interface DiagramPdfResult { bytes: Uint8Array; paper: string; unitsPerMm: number }
 
@@ -43,9 +45,12 @@ export async function diagramPdf(p: Project, view: DiagramView, o: { fonts: PdfF
   const names = o.paper ? [o.paper] : Object.keys(PAPERS);
   let paper = names.at(-1)!, upm = BASE_UNITS_PER_MM;
   for (const n of names) { const [pw, ph] = PAPERS[n]; if (w / upm <= pw - 2 * MARGIN && h / upm <= ph - 2 * MARGIN - TITLE_H) { paper = n; break; } }
-  const [pw, ph] = PAPERS[paper];
-  if (w / upm > pw - 2 * MARGIN || h / upm > ph - 2 * MARGIN - TITLE_H) upm = Math.max(w / (pw - 2 * MARGIN), h / (ph - 2 * MARGIN - TITLE_H));
+  const [pw, ph] = PAPERS[paper], aw = pw - 2 * MARGIN, ah = ph - 2 * MARGIN - TITLE_H;
+  // dopasowanie do arkusza: schemat wypełnia pole rysunku (powiększenie najwyżej MAX_ZOOM ponad skalę bazową, żeby mały schemat nie miał olbrzymiego tekstu)
+  upm = Math.max(w / aw, h / ah, BASE_UNITS_PER_MM / MAX_ZOOM);
+  // pod nagłówkiem (nie przy dolnej krawędzi), wyśrodkowany w poziomie
+  const ox = x0 - ((aw - w / upm) / 2) * upm, oy = -y0 - ah * upm;
   const title = [`${o.projectName} — schemat blokowy`, `Urządzeń: ${Object.keys(p.equipment).length} · połączeń: ${Object.keys(p.connections).length} · papier ${paper} poziomo${o.date ? ' · ' + o.date : ''}`];
-  const bytes = await exportPlanPdf({ prims, unit: 'u' }, { scale: upm, paperWidthMm: pw, paperHeightMm: ph, marginMm: MARGIN, origin: [x0, -y1], fonts: o.fonts, title: `${o.projectName} — schemat`, titleBlock: title, color: o.color });
+  const bytes = await exportPlanPdf({ prims, unit: 'u' }, { scale: upm, paperWidthMm: pw, paperHeightMm: ph, marginMm: MARGIN, origin: [ox, oy], fonts: o.fonts, title: `${o.projectName} — schemat`, titleBlock: title, color: o.color });
   return { bytes, paper, unitsPerMm: upm };
 }
