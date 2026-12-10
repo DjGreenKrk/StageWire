@@ -6,6 +6,7 @@ import { validate } from './validation.ts';
 import { cableList, patchList, toCsv } from './reports.ts';
 import { cableLabels, cableLabelsCsv } from './cableLabels.ts';
 import { cableLabelsPdf } from './cableLabelsPdf.ts';
+import { mobileViewerHtml } from './mobileViewer.ts';
 import { diffProjects, diffText, diffCsv, diffPdf } from './projectDiff.ts';
 import { traceSignal, traceText, hopName, fmtLen, END_LABEL } from './signalTrace.ts';
 import { readdirSync, statSync, existsSync } from 'node:fs';
@@ -59,6 +60,11 @@ if (cmd === 'validate' && file) {
     process.stdout.write(cableLabelsCsv(set));
     if (set.unnumbered) console.error(`Uwaga: ${set.unnumbered} kabli bez numeru pominięto.`);
   }
+} else if (cmd === 'mobile' && args[0] && args[1]) {
+  // Podgląd mobilny: cli mobile <plik> <wyjście.html> — jeden plik HTML do odczytu na telefonie (z dekoderem jsQR do zdjęć etykiet)
+  const p = load(args[0]);
+  const jsqr = readFileSync(new URL('../node_modules/jsqr/dist/jsQR.js', import.meta.url), 'utf8');
+  writeFileSync(args[1], mobileViewerHtml(p, { jsqr })); console.log(`Zapisano ${args[1]}`);
 } else if (cmd === 'diff' && args[0] && args[1]) {
   // Rewizje projektu: cli diff <stary> <nowy> [--csv] [--pdf <wyjście.pdf>]; pliki .json w starszym formacie są migrowane
   const raw = (path: string): unknown => {
@@ -149,6 +155,6 @@ ${files.length} plików, ${devices} urządzeń, ${unverified} niezweryfikowanych
   if (!rep.pack) { console.error(rep.errors.join('\n')); process.exit(1); }
   console.table(rep.pack.devices.map((d) => ({ klucz: d.key, producent: d.manufacturer, model: d.model, kategoria: d.category, porty: d.ports.length, zrodlo: d.source.kind, dane: TRUST_LABEL[sourceTrust(d.source)] })));
 } else {
-  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7|avery-l7160|avery-l7165] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli trace <plik> <urządzenie> <port> [--active]   (Signal Trace: tor sygnału od portu)\n  cli diff <stary> <nowy> [--csv] [--pdf <wyjście.pdf>]   (raport zmian między wersjami projektu; kod wyjścia 1 = są zmiany)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>\n  cli packs diff <stary.swpack.json> <nowy.swpack.json>   (zmiany, wymagana wersja, changelog)');
+  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7|avery-l7160|avery-l7165] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli trace <plik> <urządzenie> <port> [--active]   (Signal Trace: tor sygnału od portu)\n  cli mobile <plik> <wyjście.html>   (podgląd mobilny: jeden plik HTML, tylko odczyt, skaner QR)\n  cli diff <stary> <nowy> [--csv] [--pdf <wyjście.pdf>]   (raport zmian między wersjami projektu; kod wyjścia 1 = są zmiany)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>\n  cli packs diff <stary.swpack.json> <nowy.swpack.json>   (zmiany, wymagana wersja, changelog)');
   process.exit(64);
 }
