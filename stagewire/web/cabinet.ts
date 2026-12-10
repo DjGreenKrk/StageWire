@@ -1,5 +1,5 @@
 // Widok szafy / rozdzielnicy na szynę DIN: osprzęt układany na szynach, opinanie portów przewodami, terminale szafy.
-import { exportName } from './exportName.ts';
+import { exportName, rememberDir } from './exportName.ts';
 import type { Store, Mutator } from '../src/store.ts';
 import type { Project } from '../src/types.ts';
 import { cabCmd, cabinetContents, cabinetTotals, cabinetWiring, dinFit, dinProblem, firstFreeDin, layerOf, newCabinetId, CABINET_PRESETS, MODULE_MM, type Cabinet, type DinMount, type PlateMount } from '../src/cabinets.ts';
@@ -40,9 +40,7 @@ export function createCabinet(ctx: CabinetCtx) {
   const panel = document.createElement('div'); panel.id = 'cabpanel';
   panel.style.cssText = 'position:absolute;right:8px;top:var(--top,62px);bottom:36px;width:270px;overflow:auto;background:rgba(18,18,18,.94);border:1px solid #2A2A2A;border-radius:8px;padding:12px;box-sizing:border-box';
   host.appendChild(panel);
-  const st = document.createElement('style');
-  st.textContent = '#cabbar button,#cabpanel button{min-height:44px;padding:0 12px;border-radius:6px;border:1px solid #2A2A2A;background:#121212;color:#fff;font-size:14px;cursor:pointer}#cabbar button:hover,#cabpanel button:hover{border-color:#00C853}#cabpanel h3{margin:12px 0 6px;font-size:11px;font-weight:500;color:#00C853;text-transform:uppercase;letter-spacing:.04em}#cabpanel h3:first-child{margin-top:0}#cabpanel .meta{font-size:12px;color:#B0B0B0;margin-bottom:6px}#cabpanel .li{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin:0 0 4px;text-align:left}#cabpanel .li small{color:#B0B0B0;font-size:11px}#cabpanel .li.sel{border-color:#00C853}#cabpanel .pr{display:flex;align-items:center;gap:6px;font-size:12px;color:#ddd;margin:2px 0}#cabpanel .pr label{display:flex;align-items:center;gap:4px;margin-left:auto;color:#B0B0B0;white-space:nowrap}#cabpanel .pr input{width:18px;height:18px}';
-  document.head.appendChild(st);
+  // style paneli są w editor.html: Tauri dokleja nonce do style-src, więc <style> tworzony w JS byłby zablokowany
 
   let active = false, cabId: string | undefined, selected: string | undefined, wireFrom: PRef | undefined, selWire: string | undefined, hover: PRef | undefined;
   type Drag = { id: string; grab: number; fromList: boolean; sx: number; sy: number; x: number; y: number; moved: boolean };
@@ -347,7 +345,7 @@ export function createCabinet(ctx: CabinetCtx) {
       const get = async (u: string) => new Uint8Array(await (await fetch(u)).arrayBuffer());
       const r = await cabinetPdf(S(), { fonts: { latin: await get(latinUrl), latinExt: await get(latinExtUrl) }, projectName: S().name ?? 'Projekt', date: new Date().toISOString().slice(0, 10), onlyCabinetId: cabId });
       const target = await saveDialog({ filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: exportName(S().name, 'szafa', cabId ? (S().cabinets?.[cabId] as any)?.name : 'wszystkie', 'pdf') });
-      if (!target) return;
+      if (!target) return; rememberDir(target);
       await invoke('save_autosave', { path: /\.pdf$/i.test(target) ? target : target + '.pdf', data: Array.from(r.bytes) });
       ctx.say(`Zapisano PDF szafy (${r.pages} str.)`);
     } catch (e) { ctx.say('Błąd eksportu PDF: ' + String(e)); }

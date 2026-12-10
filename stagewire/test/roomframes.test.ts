@@ -212,3 +212,16 @@ describe('poprawki po teście w Tauri (#10)', () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(vp.width * 0.5); // rysunek zajmuje co najmniej pół szerokości arkusza
   });
 });
+
+describe('Uporządkuj: sala bez rozlewania na kolumny (raport z okna Tauri, pkt 10)', () => {
+  it('urządzenie bez połączeń w sali stoi w kolumnie jej połączonych urządzeń', () => {
+    const s = on(mk());
+    s.dispatch('e', addFromCatalog('camera_sdi', 'Serwer', 'eqi_srv')); s.dispatch('a', assignCmd.assign(['eqi_srv'], 'spc_r'));
+    const pos = autoLayout(s.state);
+    expect(pos.eqi_srv.x).toBe(pos.eqi_m.x); // a nie w pierwszej kolumnie, przez co ramka Rozdzielni zasłaniała przejście kabli z kamer
+    expect(pos.eqi_srv.y).toBeGreaterThan(pos.eqi_m.y);
+    const frames = rectsOf(roomFrames(s.state, { nodes: pos }), 'rf:spc_r');
+    expect(frames.length).toBe(1);
+    const [x0] = box(frames[0]); expect(x0).toBeGreaterThan(pos.eqi_k2.x + nodeSize(s.state, 'eqi_k2')[0]); // ramka zaczyna się za kolumną kamer
+  });
+});

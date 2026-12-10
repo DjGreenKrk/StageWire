@@ -32,9 +32,7 @@ export function createView3d(ctx: View3dCtx) {
   host.appendChild(info);
   const hint = document.createElement('div'); hint.style.cssText = 'position:absolute;right:8px;bottom:44px;font-size:12px;color:#8a8a8a;text-align:right;pointer-events:none';
   hint.textContent = 'przeciągnij = obrót · Shift/prawy przycisk = przesuń · kółko = zoom · klik = zaznacz'; host.appendChild(hint);
-  const st = document.createElement('style');
-  st.textContent = '#v3bar button{min-height:40px;padding:0 12px;border-radius:6px;border:1px solid #2A2A2A;background:#121212;color:#fff;font-size:14px;cursor:pointer}#v3bar button:hover{border-color:#00C853}#v3bar button.on{border-color:#00C853;color:#00C853}';
-  document.head.appendChild(st);
+  // style paneli są w editor.html: Tauri dokleja nonce do style-src, więc <style> tworzony w JS byłby zablokowany
 
   let active = false, scene: Scene3 = buildScene(store.state, ctx.spaceId?.()), cam: Cam3 = fitCam(scene, defaultCam(scene)), selected: string | undefined;
   const opt = { routes: true, links: false, labels: true };

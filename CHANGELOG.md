@@ -37,6 +37,7 @@ Wszystkie istotne zmiany StageWire są dokumentowane w tym pliku. Format wzorowa
 ### Poprawiono
 
 - piętra i sale po teście w Tauri (#10): Parter to P0 (skrót piętra z nazwy), podpis lokalizacji bloku nie gubi pozycji U, PDF racka podaje lokalizację, sala z samym rackiem ma ramkę, „→” w PDF nie zamienia się na „?”, rysunek PDF schematu wypełnia arkusz, etykieta „cofnij” po „Uporządkuj”.
+- tryb Rack i szafy po teście w Tauri: panele racka, szafy i widoku 3D mają style także w oknie Tauri (wcześniej blokowane przez CSP), narzędzia schematu są ukryte w trybie Rack/Szafa, tytuł racka i panel pokazują salę (z wyborem sali), zaznaczenie urządzenia przełącza na jego rack, nowy rack od razu jest wybrany; podpowiedź ☰ nie zasłania menu, pola tekstowe bez autouzupełniania przeglądarki, eksporty proponują folder ostatniego zapisu; „Uporządkuj” stawia niepołączone urządzenia sali w kolumnie jej połączonych urządzeń, więc kable z innych sal rzadziej przechodzą przez jej ramkę.
 
 ### Znane ograniczenia
 

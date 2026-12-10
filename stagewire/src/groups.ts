@@ -109,7 +109,10 @@ export function autoLayout(p: Project): Record<Id, { x: number; y: number }> {
   let y = 0, maxCol = 0;
   lanes.forEach(({ ids: lane, gap }, li) => {
     if (li) y += gap;
-    const cols = new Map<number, Id[]>(); for (const n of lane) (cols.get(layer.get(n)!) ?? cols.set(layer.get(n)!, []).get(layer.get(n)!)!).push(n);
+    // urządzenia bez połączeń w pasie sali stają w kolumnie jej połączonych urządzeń, a nie w pierwszej: ramka sali jest węższa i kable z innych sal nie przechodzą przez nią
+    const conn = lane.filter((n) => succ.get(n)!.size || pred.get(n)!.size), base = conn.length ? Math.min(...conn.map((n) => layer.get(n)!)) : 0;
+    const colOf = (n: Id) => (succ.get(n)!.size || pred.get(n)!.size ? layer.get(n)! : base);
+    const cols = new Map<number, Id[]>(); for (const n of lane) (cols.get(colOf(n)) ?? cols.set(colOf(n), []).get(colOf(n))!).push(n);
     let laneH = 0;
     for (const l of [...cols.keys()].sort((a, b) => a - b)) {
       const list = cols.get(l)!, bary = (n: Id) => { const ys = [...pred.get(n)!].map((q) => yOf.get(q)).filter((v): v is number => v !== undefined); return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : Infinity; };
