@@ -53,7 +53,21 @@ describe('migracje', () => {
   });
   it('plik z formatu 0.x jest zgłaszany jako zmigrowany', () => {
     const r = openProject(zipOf(JSON.parse(readFileSync('fixtures/legacy-v0.json', 'utf8'))));
-    expect(r.status).toBe('ok'); if (r.status === 'ok') { expect(r.migrations).toEqual(['v0-to-v1']); expect(r.migratedFrom).toBe('0.9.0'); }
+    expect(r.status).toBe('ok'); if (r.status === 'ok') { expect(r.migrations).toEqual(['v0-to-v1', 'v1.0-to-v1.1']); expect(r.migratedFrom).toBe('0.9.0'); }
+  });
+});
+
+describe('1.0.0-draft → 1.1.0-draft (ADR-067)', () => {
+  it('podnosi wersję bez zmian danych', () => {
+    const inp = JSON.parse(readFileSync('fixtures/conference-mini.json', 'utf8'));
+    const r = migrateProject(inp);
+    expect(r.to).toBe('1.1.0-draft'); expect(r.applied).toContain('v1.0-to-v1.1');
+    expect(canonicalStringify({ ...r.json, formatVersion: inp.formatVersion })).toBe(canonicalStringify(inp));
+    expect(CURRENT_FORMAT).toBe('1.1.0-draft');
+  });
+  it('plik z piętrami i salami bez obrysu jest w korpusie', () => {
+    const j = JSON.parse(readFileSync('fixtures/floors-rooms.json', 'utf8'));
+    expect(j.formatVersion).toBe('1.1.0-draft'); expect(Object.keys(j.floors)).toHaveLength(2);
   });
 });
 

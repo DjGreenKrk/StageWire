@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { Store } from '../src/store.ts';
-import { plan, spaceOrigin, nextFreeOrigin } from '../src/plan.ts';
+import { plan, spaceOrigin, nextFreeOrigin, firstDrawnSpace } from '../src/plan.ts';
+import { validate } from '../src/validation.ts';
+import { planPdf } from '../src/planPdf.ts';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const font = (f: string) => new Uint8Array(readFileSync(fileURLToPath(new URL(`../node_modules/@fontsource/roboto/files/${f}`, import.meta.url))));
+const fonts = { latin: font('roboto-latin-400-normal.woff'), latinExt: font('roboto-latin-ext-400-normal.woff') };
 import { stageCmd } from '../src/stage.ts';
 import { routeCmd } from '../src/routes.ts';
 import { buildScene } from '../src/view3d.ts';
@@ -61,5 +67,38 @@ describe('wiele sal', () => {
     const s = mk(); s.dispatch('a', plan.addSpace('spc_a', 'Scena', 10000, 8000)); s.dispatch('b', plan.addSpace('spc_b', 'Foyer', 6000, 5000));
     s.dispatch('o', stageCmd.addObject('sob_x', { name: 'Kostka', widthMm: 1000, depthMm: 1000, heightMm: 1000 })); s.dispatch('p', plan.placeRack('sob_x', 'spc_b', 1000, 1000));
     expect(buildScene(s.state, 'spc_a').boxes).toEqual([]); expect(buildScene(s.state, 'spc_b').boxes.map((b) => b.id)).toEqual(['sob_x']);
+  });
+});
+
+describe('sala bez obrysu (ADR-067)', () => {
+  const mk2 = () => {
+    const p = syntheticProject(0, 0, 1, true); p.definitions = {}; p.registries = {}; p.equipment = {}; p.connections = {}; p.cables = {}; p.placements = {}; p.spaces = {};
+    const s = new Store(p);
+    s.dispatch('r', plan.addRoom('spc_none', 'Rozdzielnia R2')); // pierwsza w kolejności, bez obrysu
+    s.dispatch('s', plan.addSpace('spc_a', 'Scena', 10000, 8000));
+    return s;
+  };
+  it('domyślna sala to pierwsza z obrysem', () => {
+    expect(firstDrawnSpace(mk2().state)).toBe('spc_a');
+    expect(buildScene(mk2().state).spaceId).toBe('spc_a');
+  });
+  it('plan budynku i nowe położenie sali pomijają salę bez obrysu', () => {
+    const s = mk2();
+    for (const dl of [planDrawList(s.state), planDrawList(s.state, { relativeTo: 'spc_a' }), planDrawList(s.state, { relativeTo: 'spc_none' })]) expect(dl.prims.some((q: any) => q.id === 'spc_none')).toBe(false);
+    expect(() => nextFreeOrigin(s.state)).not.toThrow();
+    expect(() => validate(s.state)).not.toThrow();
+  });
+  it('3D sali bez obrysu: pusta podłoga', () => {
+    const sc = buildScene(mk2().state, 'spc_none');
+    expect(sc.boundary).toEqual([]); expect(sc.w).toBe(0); expect(sc.d).toBe(0);
+  });
+  it('rozmieszczanie w sali bez obrysu: komunikat', () => {
+    expect(() => mk2().dispatch('m', plan.placeMissing('spc_none'))).toThrow('Sala nie ma jeszcze obrysu. Narysuj go na planie.');
+  });
+  it('PDF planu: domyślnie sala z obrysem, sala bez obrysu odrzucona', async () => {
+    const s = mk2();
+    const r = await planPdf(s.state, { paper: 'A4', cables: false, fonts, projectName: 'T' });
+    expect(r.bytes.length).toBeGreaterThan(1000);
+    await expect(planPdf(s.state, { spaceId: 'spc_none', paper: 'A4', cables: false, fonts, projectName: 'T' })).rejects.toThrow('Sala nie ma jeszcze obrysu. Narysuj go na planie.');
   });
 });

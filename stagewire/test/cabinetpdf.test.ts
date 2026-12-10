@@ -8,6 +8,9 @@ import { cabCmd } from '../src/cabinets.ts';
 import { cmd } from '../src/commands.ts';
 import { cabinetPdf } from '../src/cabinetPdf.ts';
 import { syntheticProject } from '../src/synthetic.ts';
+import { floorCmd } from '../src/floors.ts';
+import { plan } from '../src/plan.ts';
+import { assignCmd } from '../src/location.ts';
 
 const font = (f: string) => new Uint8Array(readFileSync(fileURLToPath(new URL(`../node_modules/@fontsource/roboto/files/${f}`, import.meta.url))));
 const fonts = { latin: font('roboto-latin-400-normal.woff'), latinExt: font('roboto-latin-ext-400-normal.woff') };
@@ -41,5 +44,12 @@ describe('eksport szaf DIN do PDF', () => {
     const e = new Store(syntheticProject(0, 0, 1, true)); const none = await cabinetPdf(e.state, { fonts, projectName: 'P' }); expect(none.cabinets).toBe(0); expect((await textOf(none.bytes)).flat).toContain('niezawieraszaf');
     const s = mk(1); s.dispatch('r', cabCmd.addCabinet('cab_b', { name: 'Druga', widthMm: 300, heightMm: 300, rows: 1, modules: 12 }));
     expect((await cabinetPdf(s.state, { fonts, projectName: 'P' })).cabinets).toBe(2); expect((await cabinetPdf(s.state, { fonts, projectName: 'P', onlyCabinetId: 'cab_b' })).cabinets).toBe(1);
+  });
+  it('podtytuł strony szafy podaje jej lokalizację (ADR-067)', async () => {
+    const s = mk(1); s.state.spaces ??= {};
+    s.dispatch('f', floorCmd.add('flr_a', 'Parter')); s.dispatch('f', floorCmd.add('flr_b', 'Piętro 2'));
+    s.dispatch('r', plan.addRoom('spc_r', 'Rozdzielnia R2', 'flr_b')); s.dispatch('a', assignCmd.assign(['cab_a'], 'spc_r'));
+    const t = await textOf((await cabinetPdf(s.state, { fonts, projectName: 'Próba' })).bytes);
+    expect(t.flat).toContain('P2·RozdzielniaR2·Próba');
   });
 });

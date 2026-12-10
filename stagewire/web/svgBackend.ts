@@ -11,7 +11,7 @@ function make(p: Prim): SVGElement {
       const e = document.createElementNS(NS, p.round ? 'ellipse' : 'rect');
       if (p.round) { e.setAttribute('cx', '0'); e.setAttribute('cy', '0'); e.setAttribute('rx', String(p.w / 2)); e.setAttribute('ry', String(p.h / 2)); }
       else { e.setAttribute('x', String(-p.w / 2)); e.setAttribute('y', String(-p.h / 2)); e.setAttribute('width', String(p.w)); e.setAttribute('height', String(p.h)); }
-      e.setAttribute('fill', p.fill); e.setAttribute('stroke', p.stroke); e.setAttribute('stroke-width', String(p.lw));
+      e.setAttribute('fill', p.fill); e.setAttribute('stroke', p.stroke); e.setAttribute('stroke-width', String(p.lw)); if (p.dash) e.setAttribute('stroke-dasharray', p.dash.join(' '));
       e.setAttribute('vector-effect', 'non-scaling-stroke');
       e.setAttribute('transform', `translate(${p.x} ${p.y})${p.rot ? ` rotate(${-p.rot})` : ''}`);
       return e;

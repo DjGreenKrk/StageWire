@@ -1,6 +1,7 @@
 import type { Patch } from 'immer';
 import type { Project } from './types.ts';
 import { ID_PATTERN } from './ids.ts';
+import { checkAssignments } from './location.ts';
 
 /**
  * Niezmienniki strukturalne (DOMAIN-MODEL §6). Naruszenie = błąd programistyczny:
@@ -10,7 +11,7 @@ import { ID_PATTERN } from './ids.ts';
  * dotknięte łatami i ich zależności). W testach Store porównuje obie (tryb 'both').
  */
 
-const COLLECTIONS = ['definitions', 'equipment', 'connections', 'cables', 'spaces', 'zones', 'racks', 'cabinets', 'stageObjects', 'placements', 'views'] as const;
+const COLLECTIONS = ['definitions', 'equipment', 'connections', 'cables', 'spaces', 'floors', 'zones', 'racks', 'cabinets', 'stageObjects', 'placements', 'views'] as const;
 type Coll = (typeof COLLECTIONS)[number];
 const coll = (p: Project, name: Coll): Record<string, unknown> | undefined => (p as any)[name];
 
@@ -121,7 +122,14 @@ export function checkInvariants(p: Project): string[] {
   for (const pid of Object.keys(p.placements ?? {})) checkPlacement(p, pid, v);
   for (const vid of Object.keys(p.views ?? {})) checkView(p, vid, v);
   checkCabinets(p, v);
+  checkRooms(p, v);
+  checkAssignments(p, v);
   return v;
+}
+
+/** Sale i piętra (ADR-067): sala wskazuje istniejące piętro. */
+function checkRooms(p: Project, v: string[]): void {
+  for (const [sid, sp] of Object.entries<any>(p.spaces ?? {})) if (sp?.floorId !== undefined && !p.floors?.[sp.floorId]) v.push(`sala ${sid}: brak piętra ${sp.floorId}`);
 }
 
 // ---------- przyrostowe ----------
@@ -158,7 +166,8 @@ export function checkInvariantsIncremental(prev: Project, next: Project, patches
     if (path.length === 2 && patch.op === 'add') added.push([name as Coll, id]);
   }
   const v: string[] = [];
-  if (structTouched) checkCabinets(next, v);
+  if (structTouched) { checkCabinets(next, v); checkRooms(next, v); }
+  if (structTouched || inst.size || plc.size) checkAssignments(next, v);
   for (const [name, id] of added) checkIdAdded(next, name, id, v);
 
   // definicje → ich własne sprawdzenie + przypięte instancje

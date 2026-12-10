@@ -49,7 +49,7 @@ export class CanvasBackend implements Backend {
           if (p.rot) ctx.rotate(flip * -(p.rot * Math.PI) / 180);
           if (p.round) { ctx.beginPath(); ctx.ellipse(0, 0, p.w / 2, p.h / 2, 0, 0, Math.PI * 2); ctx.fillStyle = p.fill; ctx.fill(); ctx.lineWidth = Math.max(p.lw * px, px); ctx.strokeStyle = p.stroke; ctx.stroke(); ctx.restore(); break; }
           ctx.fillStyle = p.fill; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-          ctx.lineWidth = Math.max(p.lw * px, px); ctx.strokeStyle = p.stroke; ctx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.lineWidth = Math.max(p.lw * px, px); ctx.strokeStyle = p.stroke; if (p.dash) ctx.setLineDash(p.dash.map((v) => v * px)); ctx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
           ctx.restore();
           break;
         }

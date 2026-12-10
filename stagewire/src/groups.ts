@@ -3,6 +3,7 @@ import type { Project, Id } from './types.ts';
 import type { Mutator } from './store.ts';
 import { CommandError } from './store.ts';
 import { effectivePosition } from './plan.ts';
+import { roomFramesOn, roomLanes } from './roomFrames.ts';
 import { NODE_W, nodeSize, outerRef, blockCabOf, hiddenOnDiagram, type DiagramView, type Prim } from './render/drawlist.ts';
 
 export interface Group { name: string; members: Id[]; color?: string; /** utworzona automatycznie z sal; „Grupy wg sal” zastępuje takie grupy */ auto?: boolean }
@@ -99,13 +100,15 @@ export function autoLayout(p: Project): Record<Id, { x: number; y: number }> {
   const layer = new Map<Id, number>(nodes.map((n) => [n, 0]));
   for (let it = 0; it < nodes.length; it++) { let ch = false; for (const n of nodes) for (const s of succ.get(n)!) if (layer.get(s)! < layer.get(n)! + 1 && layer.get(n)! < nodes.length) { layer.set(s, layer.get(n)! + 1); ch = true; } if (!ch) break; }
   const linked = nodes.filter((n) => succ.get(n)!.size || pred.get(n)!.size), loose = nodes.filter((n) => !succ.get(n)!.size && !pred.get(n)!.size);
-  const lanes: Id[][] = []; // członkowie grupy bez połączeń zostają w jej pasie
-  const used = new Set<Id>();
-  for (const [, g] of groupsOf(p)) { const m = nodes.filter((n) => g.members.some((x) => nodeOf(p, x) === n) && !used.has(n)); m.forEach((n) => used.add(n)); if (m.length) lanes.push(m); }
-  const rest = linked.filter((n) => !used.has(n)); if (rest.length) lanes.push(rest);
   const GAPX = 150, GAPY = 36, LANE_GAP = 90, out: Record<Id, { x: number; y: number }> = {}, yOf = new Map<Id, number>();
+  const lanes: { ids: Id[]; gap: number }[] = []; // członkowie grupy (sali) bez połączeń zostają w jej pasie
+  const used = new Set<Id>(), rooms = roomFramesOn(p);
+  if (rooms) for (const l of roomLanes(p, nodes)) { l.ids.forEach((n) => used.add(n)); lanes.push({ ids: l.ids, gap: l.floorStart ? LANE_GAP * 2 : LANE_GAP }); } // ADR-067: pasy wg pięter i sal, większy odstęp między piętrami
+  else for (const [, g] of groupsOf(p)) { const m = nodes.filter((n) => g.members.some((x) => nodeOf(p, x) === n) && !used.has(n)); m.forEach((n) => used.add(n)); if (m.length) lanes.push({ ids: m, gap: LANE_GAP }); }
+  const rest = linked.filter((n) => !used.has(n)); if (rest.length) lanes.push({ ids: rest, gap: rooms ? LANE_GAP * 2 : LANE_GAP });
   let y = 0, maxCol = 0;
-  for (const lane of lanes) {
+  lanes.forEach(({ ids: lane, gap }, li) => {
+    if (li) y += gap;
     const cols = new Map<number, Id[]>(); for (const n of lane) (cols.get(layer.get(n)!) ?? cols.set(layer.get(n)!, []).get(layer.get(n)!)!).push(n);
     let laneH = 0;
     for (const l of [...cols.keys()].sort((a, b) => a - b)) {
@@ -114,8 +117,9 @@ export function autoLayout(p: Project): Record<Id, { x: number; y: number }> {
       let cy = y; for (const n of list) { out[n] = { x: l * (NODE_W + GAPX), y: cy }; yOf.set(n, cy); cy += nodeSize(p, n)[1] + GAPY; maxCol = Math.max(maxCol, l); }
       laneH = Math.max(laneH, cy - y);
     }
-    y += laneH + LANE_GAP;
-  }
+    y += laneH;
+  });
+  if (lanes.length) y += LANE_GAP;
   // urządzenia bez połączeń: siatka pod resztą
   const free = loose.filter((n) => !used.has(n)), per = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(free.length)))); let cx = 0, cy = y, rowH = 0;
   free.forEach((n, i) => { if (i && i % per === 0) { cx = 0; cy += rowH + GAPY; rowH = 0; } out[n] = { x: cx, y: cy }; cx += NODE_W + 60; rowH = Math.max(rowH, nodeSize(p, n)[1]); });

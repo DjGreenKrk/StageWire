@@ -9,7 +9,7 @@ import { UPGRADES, pendingUpgrades } from '../src/migrations.ts';
 import { setHideMountedDin } from '../src/cabinets.ts';
 import { exportName } from './exportName.ts';
 import { syntheticProject } from '../src/synthetic.ts';
-import { routeOrthogonal, diagramDrawList, gridLayout, portsOf, portAnchor, nodeSize, innerRef, outerRef, hiddenOnDiagram, HEADER, PORT_H, NODE_W, C, signalColor, signalLegend, type DiagramView, type DrawList } from '../src/render/drawlist.ts';
+import { routeOrthogonal, diagramDrawList, gridLayout, portsOf, portAnchor, nodeSize, headerOf, innerRef, outerRef, hiddenOnDiagram, HEADER, PORT_H, NODE_W, C, signalColor, signalLegend, type DiagramView, type DrawList } from '../src/render/drawlist.ts';
 import { Store } from '../src/store.ts';
 import { invoke } from '@tauri-apps/api/core';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
@@ -28,6 +28,9 @@ import latinExtFontUrl from '@fontsource/roboto/files/roboto-latin-ext-400-norma
 import { setNodePositions, syncLayout } from '../src/layout.ts';
 import { groupFrames, autoLayout } from '../src/groups.ts';
 import { createGroupUi } from './groupUi.ts';
+import { createRoomsUi, roomOptions, lockedReason } from './roomsUi.ts';
+import { roomFrames, roomFrameIssues, roomFramesOn, setRoomFrames, placeBesideRoom, moveToRoom, nodesInRect } from '../src/roomFrames.ts';
+import { locationOf } from '../src/location.ts';
 import { createPlan } from './plan.ts';
 import { createRack } from './rack.ts';
 import { createCabinet } from './cabinet.ts';
@@ -102,6 +105,7 @@ async function loadInitial(): Promise<Project> {
   if (mr?.status === 'ok') {
     if (mr.migrations?.length) openNote = `Projekt zaktualizowany z formatu ${mr.migratedFrom}; poprzednia wersja pliku zostaje w kopii zapasowej przy pierwszym zapisie.`;
     else if (mr.newerMinor) openNote = `Plik z nowszej wersji formatu (${mr.newerMinor}): nieznane dane zostaną zachowane przy zapisie.`;
+    if (mr.repairs?.length) openNote = `${openNote ? openNote + ' ' : ''}Poprawiono lokalizację ${mr.repairs.length} ${mr.repairs.length === 1 ? 'obiektu' : 'obiektów'} (plik edytowany w starszej wersji). ${mr.repairs.slice(0, 3).join('; ')}${mr.repairs.length > 3 ? '…' : ''}`;
     return mr.project;
   }
   if (m) { // plik istnieje, ale nie da się go otworzyć: nie wolno go potem nadpisać „pustym” projektem
@@ -164,6 +168,8 @@ let edgeObj = new Map<string, any>(); // prymitywy krawędzi (kolorowanie wg wal
 let issueList: Issue[] = [];
 let selectedEdge: string | undefined;
 let selectedNode: string | undefined;
+/** Zaznaczenie wielu bloków (Ctrl+klik, Shift+przeciągnięcie ramką); `selectedNode` = ostatnio kliknięty (panel właściwości). Nie trafia do pliku. */
+let selectedNodes = new Set<string>();
 let nodePrims = new Map<string, number[]>(); // prymitywy węzła (ramka, kropki, teksty)
 let nodeEdges = new Map<string, number[]>(); // krawędzie dotykające węzła
 
@@ -194,7 +200,7 @@ let dinLabelRef: (() => void) | undefined;
 function rebuild() {
   const t = now(); dinLabelRef?.();
   syncLayout(store.state, view, () => gridLayout(store.state));
-  { const base = diagramDrawList(store.state, view); dl = { ...base, prims: [...groupFrames(store.state, view), ...base.prims] }; }
+  { const base = diagramDrawList(store.state, view); dl = { ...base, prims: [...roomFrames(store.state, view), ...groupFrames(store.state, view), ...base.prims] }; }
   edgePrim = new Map(); edgeObj = new Map();
   nodePrims = new Map(); nodeEdges = new Map();
   dl.prims.forEach((p, i) => {
@@ -267,14 +273,15 @@ function pick(sx: number, sy: number): Hit {
     const n = view.nodes[p.id]; if (!n) continue;
     const [w, h] = nodeSize(store.state, p.id);
     if (wx < n.x - tolW || wx > n.x + w + tolW || wy < n.y - tolW || wy > n.y + h + tolW) continue;
-    if (wy >= n.y + HEADER) {
-      const row = Math.floor((wy - n.y - HEADER) / PORT_H);
+    const hd = headerOf(store.state, p.id);
+    if (wy >= n.y + hd) {
+      const row = Math.floor((wy - n.y - hd) / PORT_H);
       const { left, right } = portsOf(store.state, p.id);
       const leftSide = wx < n.x + w / 2;
       const e = (leftSide ? left : right)[row];
       if (e) { const a = portAnchor(store.state, view, p.id, e[0])!; return { k: 'port', ref: innerRef(store.state, { instanceId: p.id, portId: e[0] }), x: a[0], y: a[1] }; }
     }
-    return { k: 'node', id: p.id, header: wy < n.y + HEADER };
+    return { k: 'node', id: p.id, header: wy < n.y + hd };
   }
   if (magnet && status.size) { // magnes: najbliższy oznaczony port w promieniu MAGNET_PX (tylko podczas gestu łączenia)
     let best: Hit = { k: 'none' }, bd = MAGNET_PX;
@@ -295,6 +302,8 @@ type Mode =
   | { m: 'idle' }
   | { m: 'pan'; sx: number; sy: number; cx: number; cy: number }
   | { m: 'node'; id: string; sx: number; sy: number; ox: number; oy: number; dirty: boolean }
+  | { m: 'group'; ids: string[]; sx: number; sy: number; orig: Record<string, { x: number; y: number }>; dirty: boolean }
+  | { m: 'box'; sx: number; sy: number; ex: number; ey: number; add: boolean }
   | { m: 'connect'; from: PortRef; fx: number; fy: number; sx: number; sy: number; moved: boolean; armed: boolean };
 let mode: Mode = { m: 'idle' };
 let armed: PortRef | undefined; // tryb „klik, klik”
@@ -304,6 +313,7 @@ let hover: Hit = { k: 'none' };
 let hoverPlan: Plan | undefined;
 let frameQueued = false;
 let pendingMove: [string, number, number] | undefined;
+let pendingGroup: [string, number, number][] | undefined;
 
 function beginConnect(from: PortRef, fx: number, fy: number, sx: number, sy: number) {
   const t = now();
@@ -380,7 +390,15 @@ host.addEventListener('pointerdown', (e) => {
     return;
   }
   selectedEdge = h.k === 'edge' ? h.id : undefined;
-  if (h.k === 'port') beginConnect(h.ref, h.x, h.y, e.offsetX, e.offsetY);
+  if (h.k === 'node' && (e.ctrlKey || e.metaKey)) { // Ctrl+klik: dodaj/usuń blok z zaznaczenia
+    if (selectedNodes.has(h.id)) { selectedNodes.delete(h.id); selectedNode = [...selectedNodes].at(-1); } else { if (selectedNode) selectedNodes.add(selectedNode); selectedNodes.add(h.id); selectedNode = h.id; }
+    mode = { m: 'idle' }; renderProps(); draw(); return;
+  }
+  if (h.k === 'node' && h.header && selectedNodes.has(h.id) && selectedNodes.size > 1) { // przeciąganie całego zaznaczenia
+    const ids = [...selectedNodes].filter((id) => view.nodes[id]);
+    mode = { m: 'group', ids, sx: e.offsetX, sy: e.offsetY, orig: Object.fromEntries(ids.map((id) => [id, { x: view.nodes[id].x, y: view.nodes[id].y }])), dirty: false };
+  } else if (h.k !== 'port' && h.k !== 'node' && e.shiftKey) mode = { m: 'box', sx: e.offsetX, sy: e.offsetY, ex: e.offsetX, ey: e.offsetY, add: e.ctrlKey || e.metaKey };
+  else if (h.k === 'port') beginConnect(h.ref, h.x, h.y, e.offsetX, e.offsetY);
   else if (h.k === 'node' && h.header) { const n = view.nodes[h.id]; mode = { m: 'node', id: h.id, sx: e.offsetX, sy: e.offsetY, ox: n.x, oy: n.y, dirty: false }; }
   else mode = { m: 'pan', sx: e.offsetX, sy: e.offsetY, cx: cam.x, cy: cam.y };
   draw();
@@ -389,6 +407,10 @@ host.addEventListener('pointerdown', (e) => {
 host.addEventListener('pointermove', (e) => {
   const t = now();
   if (mode.m === 'pan') { cam.x = mode.cx - (e.offsetX - mode.sx) / cam.zoom; cam.y = mode.cy - (e.offsetY - mode.sy) / cam.zoom; schedule(); }
+  else if (mode.m === 'group') {
+    const g = mode, dx = (e.offsetX - g.sx) / cam.zoom, dy = (e.offsetY - g.sy) / cam.zoom; g.dirty = true;
+    pendingGroup = g.ids.map((id) => [id, g.orig[id].x + dx, g.orig[id].y + dy]); schedule(true);
+  } else if (mode.m === 'box') { mode.ex = e.offsetX; mode.ey = e.offsetY; drawOverlay(); }
   else if (mode.m === 'node') {
     mode.dirty = true; pendingMove = [mode.id, mode.ox + (e.offsetX - mode.sx) / cam.zoom, mode.oy + (e.offsetY - mode.sy) / cam.zoom]; schedule(true);
   } else if (mode.m === 'connect') {
@@ -410,7 +432,14 @@ host.addEventListener('pointerup', (e) => {
     }
     finishConnect(pick(e.offsetX, e.offsetY));
   } else {
-    if (mode.m === 'node') { if (mode.dirty) { const n = view.nodes[mode.id]; store.dispatch('Przesuń urządzenie', setNodePositions({ [mode.id]: { x: n.x, y: n.y } })); rebuild(); autosaver?.notify(); setTitle(); } else selectNode(mode.id); }
+    if (mode.m === 'group') {
+      if (mode.dirty) { store.dispatch('Przesuń zaznaczone bloki', setNodePositions(Object.fromEntries(mode.ids.map((id) => [id, { x: view.nodes[id].x, y: view.nodes[id].y }])))); rebuild(); autosaver?.notify(); setTitle(); }
+      else { const h = pick(e.offsetX, e.offsetY); if (h.k === 'node') selectNode(h.id); }
+    } else if (mode.m === 'box') {
+      const [ax, ay] = toWorld(mode.sx, mode.sy), [bx, by] = toWorld(e.offsetX, e.offsetY), ids = nodesInRect(store.state, view, { x0: ax, y0: ay, x1: bx, y1: by });
+      selectedNodes = new Set([...(mode.add ? selectedNodes : []), ...ids]); selectedNode = ids.at(-1) ?? (mode.add ? selectedNode : undefined);
+      say(selectedNodes.size ? `Zaznaczono ${selectedNodes.size} ${selectedNodes.size === 1 ? 'blok' : 'bloków'}` : 'Nic nie zaznaczono'); renderProps();
+    } else if (mode.m === 'node') { if (mode.dirty) { const n = view.nodes[mode.id]; store.dispatch('Przesuń urządzenie', setNodePositions({ [mode.id]: { x: n.x, y: n.y } })); rebuild(); autosaver?.notify(); setTitle(); } else selectNode(mode.id); }
     else if (mode.m === 'pan' && Math.hypot(e.offsetX - mode.sx, e.offsetY - mode.sy) < 4) { const h = pick(e.offsetX, e.offsetY); selectNode(h.k === 'node' ? h.id : undefined); }
     mode = { m: 'idle' };
   }
@@ -426,7 +455,7 @@ host.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { mode = { m: 'idle' }; armed = undefined; status = new Map(); say('Anulowano'); draw(); }
+  if (e.key === 'Escape') { mode = { m: 'idle' }; armed = undefined; status = new Map(); if (selectedNodes.size > 1) { selectedNodes = new Set(); selectedNode = undefined; renderProps(); } say('Anulowano'); draw(); }
   else if (e.ctrlKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); void saveProject(e.shiftKey); }
   else if (e.ctrlKey && (e.key === 'o' || e.key === 'O')) { e.preventDefault(); void openProjectDialog(); }
   else if (e.ctrlKey && (e.key === 'n' || e.key === 'N')) { e.preventDefault(); void newProject(); }
@@ -445,6 +474,7 @@ function schedule(rebuildToo = false) {
     frameQueued = false;
     const t = now();
     if (rebuildToo && pendingMove) { moveNodeTo(...pendingMove); pendingMove = undefined; }
+    if (rebuildToo && pendingGroup) { for (const m of pendingGroup) moveNodeTo(...m); pendingGroup = undefined; }
     draw();
     if (rebuildToo) rec('nodeDragFrame', now() - t);
   });
@@ -472,10 +502,12 @@ function labelsNow(): [string, string][] {
 }
 function drawOverlay() {
   octx.clearRect(0, 0, W, H);
-  if (selectedNode && view.nodes[selectedNode] && (store.state.equipment[selectedNode] || store.state.cabinets?.[selectedNode])) {
-    const n = view.nodes[selectedNode], [w, h] = nodeSize(store.state, selectedNode), [x, y] = toScreen(n.x, n.y);
+  for (const id of new Set([...selectedNodes, ...(selectedNode ? [selectedNode] : [])])) {
+    if (!view.nodes[id] || !(store.state.equipment[id] || store.state.cabinets?.[id])) continue;
+    const n = view.nodes[id], [w, h] = nodeSize(store.state, id), [x, y] = toScreen(n.x, n.y);
     octx.strokeStyle = C.green; octx.lineWidth = 2; octx.strokeRect(x - 2, y - 2, w * cam.zoom + 4, h * cam.zoom + 4);
   }
+  if (mode.m === 'box') { octx.setLineDash([5, 4]); octx.strokeStyle = C.green; octx.lineWidth = 1; octx.strokeRect(Math.min(mode.sx, mode.ex), Math.min(mode.sy, mode.ey), Math.abs(mode.ex - mode.sx), Math.abs(mode.ey - mode.sy)); octx.setLineDash([]); }
   if (cam.zoom >= 0.5) { // etykiety kabli przy wyjściu z urządzenia (początek trasy, nad linią); bez etykiety pokazujemy numer kabla
     octx.font = '11px Roboto, Segoe UI, sans-serif'; octx.textBaseline = 'alphabetic';
     for (const [cid, txt] of labelsNow()) {
@@ -637,20 +669,48 @@ setTitle();
 }
 
 // ---------- zaznaczenie, panel właściwości, edycja definicji ----------
-function selectNode(id: string | undefined) { selectedNode = id; renderProps(); drawOverlay(); }
+function selectNode(id: string | undefined) { selectedNode = id; selectedNodes = new Set(id ? [id] : []); renderProps(); drawOverlay(); }
 
+/** Pole „Sala” w panelu właściwości (ADR-067): nieaktywne dla obiektu na planie lub w obudowie. */
+function roomField(id: string): string {
+  const why = lockedReason(store, id), cur = locationOf(store.state, id)?.spaceId;
+  return `<label>Sala<select id="p-room"${why ? ' disabled' : ''}>${roomOptions(store, cur)}</select></label>${why ? `<div class="meta">${esc(why)}</div>` : ''}`;
+}
+function bindRoomField(el: HTMLElement, id: string) {
+  el.querySelector('#p-room')?.addEventListener('change', (ev) => {
+    const sid = (ev.target as HTMLSelectElement).value || null;
+    try { store.dispatch(sid ? 'Przenieś do sali' : 'Usuń przypisanie do sali', moveToRoom([id], sid, sid && roomFramesOn(store.state) ? placeBesideRoom(store.state, view, [id], sid) : {})); rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); }
+    catch (e) { say(String((e as Error).message)); renderProps(); }
+  });
+}
+/** Panel przy zaznaczeniu wielu bloków: liczba i „Przenieś do sali”. */
+function renderMultiProps(el: HTMLElement) {
+  const ids = [...selectedNodes].filter((id) => store.state.equipment[id] || store.state.cabinets?.[id]), free = ids.filter((id) => !lockedReason(store, id));
+  el.style.display = 'block';
+  el.innerHTML = `<h3>Zaznaczenie</h3><div class="meta">Zaznaczono ${ids.length} bloków. Esc czyści zaznaczenie.</div>
+    <label>Sala<select id="m-room"${free.length ? '' : ' disabled'}>${roomOptions(store)}</select></label>
+    ${free.length < ids.length ? `<div class="meta">${ids.length - free.length} z nich stoi na planie albo w szafie lub racku: tych nie przeniesiesz tutaj.</div>` : ''}
+    <button id="m-move"${free.length ? '' : ' disabled'}>Przenieś do sali</button>`;
+  el.querySelector('#m-move')!.addEventListener('click', () => {
+    const sid = (el.querySelector('#m-room') as HTMLSelectElement).value || null;
+    try { store.dispatch(sid ? 'Przenieś do sali' : 'Usuń przypisanie do sali', moveToRoom(free, sid, sid && roomFramesOn(store.state) ? placeBesideRoom(store.state, view, free, sid) : {})); rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); say(`Przeniesiono ${free.length} bloków`); }
+    catch (e) { say(String((e as Error).message)); }
+  });
+}
 function renderCabinetBlockProps(el: HTMLElement, id: string) {
   const cab = store.state.cabinets![id], n = cab.terminals?.length ?? 0;
   el.style.display = 'block';
   el.innerHTML = `<h3>Szafa (blok)</h3><div class="meta"><b style="color:#fff">${esc(cab.name)}</b><br>${cab.rows} szyn × ${cab.modules} mod. · terminali: ${n}</div>
     <div class="meta">Na schemacie widać tylko oznaczone terminale. Osprzęt, przewody wewnętrzne i terminale ustawiasz w widoku „Szafa”.</div>
-    <button id="cb-expand">Rozwiń na schemacie</button>`;
+    ${roomField(id)}<button id="cb-expand">Rozwiń na schemacie</button>`;
+  bindRoomField(el, id);
   el.querySelector('#cb-expand')!.addEventListener('click', () => { store.dispatch('Rozwiń szafę na schemacie', cabCmd.setBlock(id, false)); selectedNode = undefined; delete view.nodes[id]; rebuild(); revalidate(); draw(); renderProps(); say('Szafa rozwinięta: osprzęt widoczny na schemacie'); });
 }
 
 function renderProps() {
   const el = document.getElementById('props')!;
   if (rackApi?.active || cabApi?.active) { el.style.display = 'none'; return; }
+  if (selectedNodes.size > 1) { renderMultiProps(el); return; }
   const id = selectedNode, inst = id ? store.state.equipment[id] : undefined;
   if (id && !inst && store.state.cabinets?.[id]) { renderCabinetBlockProps(el, id); return; }
   if (!id || !inst) { renderCableProps(el); return; }
@@ -662,7 +722,8 @@ function renderProps() {
     <div class="meta">${rev.model} · rewizja ${inst.definitionRevision}${outdated ? ` <b class="warn">(najnowsza: ${def.latestRevision})</b>` : ''}</div>
     <button id="p-edit">Edytuj definicję…</button>
     ${outdated ? `<button id="p-upg">Zaktualizuj do rewizji ${def.latestRevision}</button>` : ''}
-    <button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
+    ${roomField(id)}<button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
+  bindRoomField(el, id);
   const nm = el.querySelector('#p-name') as HTMLInputElement;
   nm.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); });
   nm.addEventListener('change', () => {
@@ -888,6 +949,7 @@ function openDefEditor(defId: string) {
   redraw();
 }
 (window as any).__editor.selectNode = selectNode;
+(window as any).__editor.refresh = () => { rebuild(); revalidate(); draw(); };
 (window as any).__editor.toScreen = toScreen;
 (window as any).__editor.revisionOf = (id: string) => store.state.equipment[id]?.definitionRevision;
 
@@ -898,6 +960,7 @@ const buildDiagramPdf = async () => diagramPdf(store.state, view, { color: setti
 (window as any).__editor.diagramPdf = buildDiagramPdf;
 document.getElementById('b-diagpdf')!.onclick = async () => {
   if (!inTauri) { say('Eksport działa w aplikacji'); return; }
+  if (roomFrameIssues(store.state, view).length && await ask('Ramki sal', 'Na schemacie są bloki poza ramką swojej sali albo nachodzące ramki. Uporządkuj schemat albo popraw ręcznie. Eksportować mimo to?', [['no', 'Anuluj'], ['yes', 'Eksportuj']]) !== 'yes') return;
   try {
     const r = await buildDiagramPdf();
     const target = await saveDialog({ filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: exportName(store.state.name, 'schemat', undefined, 'pdf') });
@@ -1006,9 +1069,14 @@ planApi = createPlan({ store, W, H, say, changed: () => revalidate(), select: (i
   };
   const groupUi = createGroupUi({ store, say, changed: () => { rebuild(); draw(); autosaver?.notify(); setTitle(); } });
   document.getElementById('b-groups')!.onclick = () => groupUi.open();
+  const roomsUi = createRoomsUi({ store, say, view: () => view, changed: () => { rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); rfLabel(); } });
+  document.getElementById('b-rooms')!.onclick = () => roomsUi.open();
+  const brf = document.getElementById('b-rframes') as HTMLButtonElement, rfLabel = () => { brf.textContent = roomFramesOn(store.state) ? 'Ramki sal: wł.' : 'Ramki sal: wył.'; };
+  brf.onclick = () => { const on = !roomFramesOn(store.state); store.dispatch(on ? 'Pokaż ramki sal i pięter' : 'Ukryj ramki sal i pięter', setRoomFrames(on)); rebuild(); draw(); renderProps(); autosaver?.notify(); setTitle(); rfLabel(); };
+  rfLabel();
   const bdin = document.getElementById('b-din') as HTMLButtonElement, dinLabel = () => { const hide = !!(store.state.settings as { hideMountedDin?: boolean }).hideMountedDin; bdin.textContent = hide ? 'Osprzęt DIN: ukryty' : 'Osprzęt DIN: widoczny'; bdin.style.borderColor = hide ? '#FFD54F' : ''; };
   bdin.onclick = () => { const hide = !(store.state.settings as { hideMountedDin?: boolean }).hideMountedDin; store.dispatch(hide ? 'Ukryj osprzęt DIN na schemacie' : 'Pokaż osprzęt DIN na schemacie', setHideMountedDin(hide)); rebuild(); revalidate(); draw(); autosaver?.notify(); setTitle(); dinLabel(); say(hide ? 'Osprzęt zamontowany w szafach jest ukryty na schemacie' : 'Osprzęt z szaf jest widoczny na schemacie'); };
-  dinLabel(); dinLabelRef = dinLabel;
+  dinLabel(); dinLabelRef = () => { dinLabel(); rfLabel(); };
   document.getElementById('b-layout')!.onclick = () => {
     if (!Object.keys(store.state.equipment).length) { say('Brak urządzeń do ułożenia'); return; }
     store.dispatch('Uporządkuj schemat', setNodePositions(autoLayout(store.state)));
