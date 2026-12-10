@@ -17,6 +17,11 @@ describe('filtry biblioteki', () => {
     expect(filterEntries(all, '', two).length).toBe(cats.values[0].count + cats.values[1].count);
     expect(toggleSelection(sel, 'category', some.value)).toEqual({});
   });
+  it('pakiet „Moje urządzenia” jest pierwszy w filtrze pakietów, nawet z jednym urządzeniem', () => {
+    const mine = { ...catalogEntries[0], key: `${MY_PACK_ID}/x`, packId: MY_PACK_ID, packName: 'Moje urządzenia' };
+    const pk = buildFacets([...catalogEntries, mine], '', {}).find((f) => f.id === 'pack')!;
+    expect(pk.values[0].value).toBe(MY_PACK_ID); expect(pk.values[0].count).toBe(1);
+  });
   it('wejścia i wyjścia wg kierunku portów, tekst bez polskich znaków i wielkości liter', () => {
     const cam = catalogEntries.find((e) => e.key === 'camera_sdi')!, fv = facetValues(cam);
     expect(fv.outputs).toContain('std/sdi-3g'); expect(fv.inputs).not.toContain('std/sdi-3g');

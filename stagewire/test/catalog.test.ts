@@ -77,8 +77,9 @@ describe('dodawanie z katalogu', () => {
 
 describe('wyszukiwanie', () => {
   it('bez rozróżniania wielkości liter i polskich znaków; wszystkie słowa muszą pasować', () => {
-    expect(searchCatalog('oswietlenie').map((e) => e.key).sort()).toEqual(['dmx_fixture', 'light_console']);
-    expect(searchCatalog('KAMERA ptz').map((e) => e.key)).toEqual(['camera_ptz']);
+    expect(searchCatalog('oswietlenie').filter((e) => e.packId === 'stagewire-starter').map((e) => e.key).sort()).toEqual(['dmx_fixture', 'light_console']);
+    expect(searchCatalog('oswietlenie').map((e) => e.key)).toContain('stagewire-oswietlenie/ode-mk3');
+    expect(searchCatalog('KAMERA ptz').map((e) => e.key)).toEqual(['camera_ptz', 'stagewire-wideo/aw-ue70']);
     expect(searchCatalog('konwerter hdmi').filter((e) => e.packId === 'stagewire-starter').length).toBe(2);
     expect(searchCatalog('zzz')).toEqual([]);
     expect(searchCatalog('').length).toBe(catalogEntries.length);

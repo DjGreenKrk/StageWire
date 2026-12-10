@@ -1,0 +1,1285 @@
+{
+  "format": "stagewire-pack/1",
+  "id": "stagewire-audio",
+  "name": "StageWire — audio",
+  "version": "1.0.0",
+  "author": "StageWire",
+  "license": "własne (projekt StageWire); fakty techniczne z dokumentacji producentów, opisy własne",
+  "description": "Popularne urządzenia audio do konferencji i eventów: pulpit, stagebox, mikrofon, system bezprzewodowy, DI, adaptery Dante, kolumna aktywna. Dane wpisane na podstawie publicznych kart katalogowych i instrukcji producentów, oznaczone jako wygenerowane i niezweryfikowane: przed użyciem w dokumentacji wykonawczej porównaj porty z egzemplarzem lub aktualnym dokumentem. Nie jest to oficjalna biblioteka żadnego producenta.",
+  "devices": [
+    {
+      "key": "x32-compact",
+      "manufacturer": "Behringer",
+      "model": "X32 COMPACT",
+      "category": "audio / pulpity",
+      "tags": [
+        "cyfrowy",
+        "aes50",
+        "ultranet",
+        "usb"
+      ],
+      "description": "Cyfrowy pulpit 16 wejść mikrofonowych i 8 wyjść XLR, z dwoma portami AES50 do stageboxów, wyjściem ULTRANET dla odsłuchów osobistych i interfejsem USB audio.",
+      "dimensionsMm": {
+        "width": 625,
+        "depth": 510,
+        "height": 215
+      },
+      "weightKg": 15.4,
+      "ports": [
+        {
+          "key": "mic-in-1",
+          "label": "MIC IN 1",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-2",
+          "label": "MIC IN 2",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-3",
+          "label": "MIC IN 3",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-4",
+          "label": "MIC IN 4",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-5",
+          "label": "MIC IN 5",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-6",
+          "label": "MIC IN 6",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-7",
+          "label": "MIC IN 7",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-8",
+          "label": "MIC IN 8",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-9",
+          "label": "MIC IN 9",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-10",
+          "label": "MIC IN 10",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-11",
+          "label": "MIC IN 11",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-12",
+          "label": "MIC IN 12",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-13",
+          "label": "MIC IN 13",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-14",
+          "label": "MIC IN 14",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-15",
+          "label": "MIC IN 15",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "mic-in-16",
+          "label": "MIC IN 16",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia mikrofonowe"
+        },
+        {
+          "key": "out-1",
+          "label": "OUT 1",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia XLR"
+        },
+        {
+          "key": "out-2",
+          "label": "OUT 2",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia XLR"
+        },
+        {
+          "key": "out-3",
+          "label": "OUT 3",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia XLR"
+        },
+        {
+          "key": "out-4",
+          "label": "OUT 4",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia XLR"
+        },
+        {
+          "key": "out-5",
+          "label": "OUT 5",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia XLR"
+        },
+        {
+          "key": "out-6",
+          "label": "OUT 6",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia XLR"
+        },
+        {
+          "key": "out-7",
+          "label": "OUT 7",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia XLR"
+        },
+        {
+          "key": "out-8",
+          "label": "OUT 8",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia XLR"
+        },
+        {
+          "key": "aux-in-1",
+          "label": "AUX IN 1",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "AUX"
+        },
+        {
+          "key": "aux-in-2",
+          "label": "AUX IN 2",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "AUX"
+        },
+        {
+          "key": "aux-in-3",
+          "label": "AUX IN 3",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "AUX"
+        },
+        {
+          "key": "aux-in-4",
+          "label": "AUX IN 4",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "AUX"
+        },
+        {
+          "key": "aux-in-5",
+          "label": "AUX IN 5",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "AUX",
+          "note": "Kanały 5/6 także na RCA"
+        },
+        {
+          "key": "aux-in-6",
+          "label": "AUX IN 6",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "AUX",
+          "note": "Kanały 5/6 także na RCA"
+        },
+        {
+          "key": "aux-out-1",
+          "label": "AUX OUT 1",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "AUX"
+        },
+        {
+          "key": "aux-out-2",
+          "label": "AUX OUT 2",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "AUX"
+        },
+        {
+          "key": "aux-out-3",
+          "label": "AUX OUT 3",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "AUX"
+        },
+        {
+          "key": "aux-out-4",
+          "label": "AUX OUT 4",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "AUX"
+        },
+        {
+          "key": "aux-out-5",
+          "label": "AUX OUT 5",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "AUX",
+          "note": "Kanały 5/6 także na RCA"
+        },
+        {
+          "key": "aux-out-6",
+          "label": "AUX OUT 6",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "AUX",
+          "note": "Kanały 5/6 także na RCA"
+        },
+        {
+          "key": "monitor-out-l",
+          "label": "MONITOR OUT L",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Odsłuch"
+        },
+        {
+          "key": "monitor-out-r",
+          "label": "MONITOR OUT R",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Odsłuch"
+        },
+        {
+          "key": "phones-1",
+          "label": "PHONES 1",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-unbalanced"
+          ],
+          "direction": "out",
+          "group": "Odsłuch"
+        },
+        {
+          "key": "phones-2",
+          "label": "PHONES 2",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-unbalanced"
+          ],
+          "direction": "out",
+          "group": "Odsłuch"
+        },
+        {
+          "key": "talkback-in",
+          "label": "TALKBACK IN",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "aes-ebu-out",
+          "label": "AES/EBU OUT",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/aes3"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "aes50-a",
+          "label": "AES50 A",
+          "connector": "std/rj45",
+          "signals": [
+            "std/aes50"
+          ],
+          "direction": "io",
+          "group": "Sieć audio",
+          "note": "etherCON; kabel Cat5e STP"
+        },
+        {
+          "key": "aes50-b",
+          "label": "AES50 B",
+          "connector": "std/rj45",
+          "signals": [
+            "std/aes50"
+          ],
+          "direction": "io",
+          "group": "Sieć audio",
+          "note": "etherCON; kabel Cat5e STP"
+        },
+        {
+          "key": "ultranet",
+          "label": "ULTRANET",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ultranet"
+          ],
+          "direction": "out",
+          "group": "Sieć audio",
+          "note": "P-16, bez zasilania"
+        },
+        {
+          "key": "remote",
+          "label": "REMOTE",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io",
+          "note": "Sterowanie zdalne (aplikacje)"
+        },
+        {
+          "key": "midi-in",
+          "label": "MIDI IN",
+          "connector": "std/din-5",
+          "signals": [
+            "std/midi"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "midi-out",
+          "label": "MIDI OUT",
+          "connector": "std/din-5",
+          "signals": [
+            "std/midi"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "usb-audio",
+          "label": "USB",
+          "connector": "std/usb-b",
+          "signals": [
+            "std/usb"
+          ],
+          "direction": "io",
+          "note": "Karta X-USB, 32×32 kanały"
+        },
+        {
+          "key": "ac-in",
+          "label": "AC IN",
+          "connector": "std/iec-c14",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "electrical": {
+            "voltageMinV": 100,
+            "voltageMaxV": 240
+          }
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Behringer X32 COMPACT — specyfikacja techniczna (karta produktu)",
+        "url": "https://thomann.co.uk/behringer_x_32_compact.htm",
+        "note": "Specyfikacja ze strony sprzedawcy (Thomann); wymiary w dwóch miejscach strony różnią się o kilka mm; porównaj z instrukcją producenta",
+        "generated": true
+      }
+    },
+    {
+      "key": "s16",
+      "manufacturer": "Behringer",
+      "model": "S16",
+      "category": "audio / stageboxy",
+      "tags": [
+        "aes50",
+        "stagebox",
+        "adat"
+      ],
+      "description": "Stagebox 16 wejść mikrofonowych i 8 wyjść XLR, łączony z pulpitem po AES50; dwa porty AES50 pozwalają łączyć stageboxy kaskadowo. Montaż w racku 2U.",
+      "rackUnits": {
+        "heightU": 2,
+        "widthFraction": 1
+      },
+      "ports": [
+        {
+          "key": "mic-in-1",
+          "label": "INPUT 1",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-2",
+          "label": "INPUT 2",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-3",
+          "label": "INPUT 3",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-4",
+          "label": "INPUT 4",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-5",
+          "label": "INPUT 5",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-6",
+          "label": "INPUT 6",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-7",
+          "label": "INPUT 7",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-8",
+          "label": "INPUT 8",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-9",
+          "label": "INPUT 9",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-10",
+          "label": "INPUT 10",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-11",
+          "label": "INPUT 11",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-12",
+          "label": "INPUT 12",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-13",
+          "label": "INPUT 13",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-14",
+          "label": "INPUT 14",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-15",
+          "label": "INPUT 15",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "mic-in-16",
+          "label": "INPUT 16",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "group": "Wejścia"
+        },
+        {
+          "key": "out-1",
+          "label": "OUTPUT 1",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia"
+        },
+        {
+          "key": "out-2",
+          "label": "OUTPUT 2",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia"
+        },
+        {
+          "key": "out-3",
+          "label": "OUTPUT 3",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia"
+        },
+        {
+          "key": "out-4",
+          "label": "OUTPUT 4",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia"
+        },
+        {
+          "key": "out-5",
+          "label": "OUTPUT 5",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia"
+        },
+        {
+          "key": "out-6",
+          "label": "OUTPUT 6",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia"
+        },
+        {
+          "key": "out-7",
+          "label": "OUTPUT 7",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia"
+        },
+        {
+          "key": "out-8",
+          "label": "OUTPUT 8",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "group": "Wyjścia"
+        },
+        {
+          "key": "aes50-a",
+          "label": "AES50 A",
+          "connector": "std/rj45",
+          "signals": [
+            "std/aes50"
+          ],
+          "direction": "io",
+          "group": "Sieć audio",
+          "note": "etherCON"
+        },
+        {
+          "key": "aes50-b",
+          "label": "AES50 B",
+          "connector": "std/rj45",
+          "signals": [
+            "std/aes50"
+          ],
+          "direction": "io",
+          "group": "Sieć audio",
+          "note": "etherCON"
+        },
+        {
+          "key": "adat-out-1",
+          "label": "ADAT OUT 1",
+          "connector": "std/toslink",
+          "signals": [
+            "std/adat"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "adat-out-2",
+          "label": "ADAT OUT 2",
+          "connector": "std/toslink",
+          "signals": [
+            "std/adat"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "midi-in",
+          "label": "MIDI IN",
+          "connector": "std/din-5",
+          "signals": [
+            "std/midi"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "midi-out",
+          "label": "MIDI OUT",
+          "connector": "std/din-5",
+          "signals": [
+            "std/midi"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "phones",
+          "label": "PHONES",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-unbalanced"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "usb",
+          "label": "USB",
+          "connector": "std/usb-b",
+          "signals": [
+            "std/usb"
+          ],
+          "direction": "io",
+          "note": "Aktualizacja oprogramowania; typ gniazda do sprawdzenia"
+        },
+        {
+          "key": "ac-in",
+          "label": "AC IN",
+          "connector": "std/iec-c14",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "electrical": {
+            "voltageMinV": 100,
+            "voltageMaxV": 240
+          },
+          "note": "Typ gniazda zasilania do sprawdzenia na egzemplarzu"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Behringer S16 — karta katalogowa",
+        "url": "https://www.fullcompass.com/common/files/40153-S16BEHRINGERDataSheet.pdf",
+        "note": "Karta nie podaje wymiarów ani typu gniazda zasilania",
+        "generated": true
+      }
+    },
+    {
+      "key": "sm58",
+      "manufacturer": "Shure",
+      "model": "SM58",
+      "category": "audio / mikrofony",
+      "tags": [
+        "dynamiczny",
+        "wokalny",
+        "przewodowy"
+      ],
+      "description": "Dynamiczny mikrofon wokalny o charakterystyce kardioidalnej, z wyjściem XLR; nie wymaga zasilania.",
+      "dimensionsMm": {
+        "width": 51,
+        "depth": 162,
+        "height": 51
+      },
+      "weightKg": 0.298,
+      "ports": [
+        {
+          "key": "xlr-out",
+          "label": "XLR OUT",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "note": "Poziom mikrofonowy"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Shure SM58 — instrukcja użytkownika (specyfikacja)",
+        "note": "Adres dokumentu do uzupełnienia przy weryfikacji",
+        "generated": true
+      }
+    },
+    {
+      "key": "ulxd4",
+      "manufacturer": "Shure",
+      "model": "ULXD4",
+      "category": "audio / mikrofony",
+      "tags": [
+        "bezprzewodowy",
+        "odbiornik",
+        "ulx-d"
+      ],
+      "description": "Jednokanałowy cyfrowy odbiornik systemu bezprzewodowego: dwa wejścia antenowe (diversity), wyjście XLR i jack, port sieciowy do sterowania. Zasilacz zewnętrzny 15 V. Pół szerokości racka 1U.",
+      "rackUnits": {
+        "heightU": 1,
+        "widthFraction": 0.5
+      },
+      "ports": [
+        {
+          "key": "antenna-a",
+          "label": "ANTENNA A",
+          "connector": "std/bnc-50",
+          "signals": [
+            "std/rf"
+          ],
+          "direction": "in",
+          "group": "Antena"
+        },
+        {
+          "key": "antenna-b",
+          "label": "ANTENNA B",
+          "connector": "std/bnc-50",
+          "signals": [
+            "std/rf"
+          ],
+          "direction": "in",
+          "group": "Antena"
+        },
+        {
+          "key": "lan",
+          "label": "ETHERNET",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "xlr-out",
+          "label": "AUDIO OUT XLR",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "note": "Przełącznik MIC/LINE (tłumik 30 dB)"
+        },
+        {
+          "key": "trs-out",
+          "label": "AUDIO OUT 1/4\"",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "note": "Symetryczne TRS"
+        },
+        {
+          "key": "dc-in",
+          "label": "DC IN 15V",
+          "connector": "std/dc-barrel",
+          "signals": [
+            "std/power-dc"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "electrical": {
+            "voltageMinV": 15,
+            "voltageMaxV": 15,
+            "maxW": 9
+          }
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Shure ULX-D — instrukcja użytkownika (panel tylny)",
+        "url": "https://www.manualslib.com/manual/810690/Shure-Ulx-D.html?page=9",
+        "note": "Instrukcja nie podaje wymiarów; pobór mocy oszacowany z zasilacza 15 V / 0,6 A",
+        "generated": true
+      }
+    },
+    {
+      "key": "j48",
+      "manufacturer": "Radial Engineering",
+      "model": "J48",
+      "category": "audio / DI i konwertery",
+      "tags": [
+        "di",
+        "aktywny",
+        "phantom"
+      ],
+      "description": "Aktywny DI-box zasilany phantomem 48 V: wejście jack z przelotem dla wzmacniacza, wyjście symetryczne XLR.",
+      "dimensionsMm": {
+        "width": 84,
+        "depth": 127,
+        "height": 48
+      },
+      "weightKg": 0.72,
+      "ports": [
+        {
+          "key": "input",
+          "label": "INPUT",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-unbalanced"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "thru",
+          "label": "THRU",
+          "connector": "std/jack-6-35",
+          "signals": [
+            "std/audio-unbalanced"
+          ],
+          "direction": "out",
+          "note": "Przelot sygnału wejściowego (np. do wzmacniacza)"
+        },
+        {
+          "key": "output",
+          "label": "OUTPUT",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "note": "Wymaga phantomu 48 V z pulpitu"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Radial J48 — specyfikacja producenta",
+        "url": "https://www.radialeng.com/product/j48/specifications/",
+        "generated": true
+      }
+    },
+    {
+      "key": "avio-ain-2",
+      "manufacturer": "Audinate",
+      "model": "Dante AVIO Analog Input 2ch (ADP-DAI-AU-2X0)",
+      "category": "audio / DI i konwertery",
+      "tags": [
+        "dante",
+        "adapter",
+        "poe"
+      ],
+      "description": "Adapter dwóch wejść analogowych XLR do sieci Dante, zasilany przez PoE.",
+      "powerMaxW": 2,
+      "ports": [
+        {
+          "key": "in-1",
+          "label": "IN 1",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "in-2",
+          "label": "IN 2",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "dante",
+          "label": "DANTE",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/dante",
+            "std/poe"
+          ],
+          "direction": "io",
+          "note": "Zasilanie PoE 802.3af klasa 1"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Dante AVIO Analog — karta katalogowa",
+        "url": "https://www.getdante.com/docs/dante-avio-analog-datasheet",
+        "note": "Karta nie podaje wymiarów",
+        "generated": true
+      }
+    },
+    {
+      "key": "avio-aout-2",
+      "manufacturer": "Audinate",
+      "model": "Dante AVIO Analog Output 2ch (ADP-DAO-AU-0X2)",
+      "category": "audio / DI i konwertery",
+      "tags": [
+        "dante",
+        "adapter",
+        "poe"
+      ],
+      "description": "Adapter sieci Dante na dwa wyjścia analogowe XLR, zasilany przez PoE.",
+      "ports": [
+        {
+          "key": "out-1",
+          "label": "OUT 1",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "out-2",
+          "label": "OUT 2",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "dante",
+          "label": "DANTE",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/dante",
+            "std/poe"
+          ],
+          "direction": "io",
+          "note": "Zasilanie PoE"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Dante AVIO Analog — karta katalogowa",
+        "url": "https://www.getdante.com/docs/dante-avio-analog-datasheet",
+        "note": "Karta nie podaje wymiarów ani poboru mocy",
+        "generated": true
+      }
+    },
+    {
+      "key": "k12-2",
+      "manufacturer": "QSC",
+      "model": "K12.2",
+      "category": "audio / głośniki",
+      "tags": [
+        "aktywna",
+        "kolumna",
+        "pa"
+      ],
+      "description": "Aktywna kolumna dwudrożna 12\": dwa wejścia combo, wejście stereo mini-jack, dwa wyjścia przelotowe i wyjście miksu na XLR. Zasilanie przez blokowane gniazdo IEC.",
+      "dimensionsMm": {
+        "width": 356,
+        "depth": 350,
+        "height": 602
+      },
+      "weightKg": 17.7,
+      "ports": [
+        {
+          "key": "input-1",
+          "label": "INPUT 1 MIC/LINE",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "note": "Gniazdo combo XLR/jack 6,3 mm"
+        },
+        {
+          "key": "input-2",
+          "label": "INPUT 2 HI-Z/LINE",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "in",
+          "note": "Gniazdo combo XLR/jack 6,3 mm"
+        },
+        {
+          "key": "input-3",
+          "label": "INPUT 3 STEREO",
+          "connector": "std/jack-3-5",
+          "signals": [
+            "std/audio-unbalanced"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "thru-1",
+          "label": "LOOP-THRU 1",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "note": "Przelot wejścia 1"
+        },
+        {
+          "key": "thru-2",
+          "label": "LOOP-THRU 2",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out",
+          "note": "Przelot wejścia 2"
+        },
+        {
+          "key": "mix-out",
+          "label": "MIX OUT",
+          "connector": "std/xlr-3",
+          "signals": [
+            "std/audio-analog"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "ac-in",
+          "label": "AC IN",
+          "connector": "std/iec-c14",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "electrical": {
+            "voltageMinV": 100,
+            "voltageMaxV": 240
+          },
+          "note": "Blokowane gniazdo IEC"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "QSC K.2 Series — specyfikacja",
+        "url": "https://www.qscaudio.com/resource-files/productresources/spk/k.2/q_spk_k2_specs.pdf",
+        "generated": true
+      }
+    }
+  ]
+}

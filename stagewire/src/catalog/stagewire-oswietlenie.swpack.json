@@ -1,0 +1,160 @@
+{
+  "format": "stagewire-pack/1",
+  "id": "stagewire-oswietlenie",
+  "name": "StageWire — oświetlenie",
+  "version": "1.0.0",
+  "author": "StageWire",
+  "license": "własne (projekt StageWire); fakty techniczne z dokumentacji producentów, opisy własne",
+  "description": "Węzły DMX i oprawy. Dane wpisane na podstawie publicznych kart katalogowych i instrukcji producentów, oznaczone jako wygenerowane i niezweryfikowane: przed użyciem w dokumentacji wykonawczej porównaj porty z egzemplarzem lub aktualnym dokumentem. Nie jest to oficjalna biblioteka żadnego producenta.",
+  "devices": [
+    {
+      "key": "ode-mk3",
+      "manufacturer": "ENTTEC",
+      "model": "ODE Mk3 (70407)",
+      "category": "oświetlenie / węzły DMX",
+      "tags": [
+        "art-net",
+        "sacn",
+        "rdm",
+        "poe"
+      ],
+      "description": "Węzeł Ethernet–DMX z dwoma dwukierunkowymi portami DMX/RDM (XLR 5). Zasilanie przez PoE 802.3af albo z gniazda DC 12–24 V.",
+      "dimensionsMm": {
+        "width": 129,
+        "depth": 58,
+        "height": 40
+      },
+      "weightKg": 0.1,
+      "powerMaxW": 7,
+      "ports": [
+        {
+          "key": "dmx-1",
+          "label": "DMX 1",
+          "connector": "std/xlr-5",
+          "signals": [
+            "std/dmx"
+          ],
+          "direction": "io",
+          "note": "Kierunek ustawiany w konfiguracji; RDM"
+        },
+        {
+          "key": "dmx-2",
+          "label": "DMX 2",
+          "connector": "std/xlr-5",
+          "signals": [
+            "std/dmx"
+          ],
+          "direction": "io",
+          "note": "Kierunek ustawiany w konfiguracji; RDM"
+        },
+        {
+          "key": "lan",
+          "label": "ETHERNET",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/artnet",
+            "std/sacn",
+            "std/poe"
+          ],
+          "direction": "io",
+          "note": "etherCON; PoE 802.3af"
+        },
+        {
+          "key": "dc-in",
+          "label": "DC IN",
+          "connector": "std/dc-barrel",
+          "signals": [
+            "std/power-dc"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "electrical": {
+            "voltageMinV": 12,
+            "voltageMaxV": 24,
+            "maxW": 7
+          }
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "ENTTEC 70407 ODE MK3 — karta katalogowa",
+        "url": "https://cdn.shopify.com/s/files/1/0270/1135/0598/files/70407_ODE_MK3_-_Datasheet.pdf",
+        "generated": true
+      }
+    },
+    {
+      "key": "mac-aura-xb",
+      "manufacturer": "Martin",
+      "model": "MAC Aura XB",
+      "category": "oświetlenie / oprawy",
+      "tags": [
+        "wash",
+        "led",
+        "ruchoma głowa"
+      ],
+      "description": "Ruchoma głowa typu wash LED. DMX na blokowanych XLR 5, zasilanie z przelotem na powerCON TRUE1.",
+      "dimensionsMm": {
+        "width": 302,
+        "depth": 302,
+        "height": 360
+      },
+      "weightKg": 6.5,
+      "powerW": 359,
+      "powerMaxW": 400,
+      "ports": [
+        {
+          "key": "dmx-in",
+          "label": "DMX IN",
+          "connector": "std/xlr-5",
+          "signals": [
+            "std/dmx"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "dmx-out",
+          "label": "DMX OUT",
+          "connector": "std/xlr-5",
+          "signals": [
+            "std/dmx"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "power-in",
+          "label": "POWER IN",
+          "connector": "std/powercon",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "note": "powerCON TRUE1",
+          "electrical": {
+            "voltageMinV": 100,
+            "voltageMaxV": 240,
+            "maxW": 400
+          }
+        },
+        {
+          "key": "power-out",
+          "label": "POWER OUT",
+          "connector": "std/powercon",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "out",
+          "group": "Zasilanie",
+          "note": "powerCON TRUE1, przelot zasilania"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Martin MAC Aura XB — karta katalogowa",
+        "url": "https://media.musson.com/mti/docs/m/a/mac-aura-xb.pdf",
+        "generated": true
+      }
+    }
+  ]
+}

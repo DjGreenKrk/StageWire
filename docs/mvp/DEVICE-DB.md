@@ -103,7 +103,7 @@ Dane z generatora (`generated: true`) nigdy nie są zweryfikowane same z siebie:
 
 ## 4. Konwencje nazw
 
-- **Kategorie** (zbiór otwarty, ale trzymajmy się spójności): `wideo / kamery`, `wideo / źródła`, `wideo / przełączanie`, `wideo / konwertery`, `wideo / wyświetlacze`, `wideo / LED`, `wideo / nagrywanie i streaming`, `audio / pulpity`, `audio / stageboxy`, `audio / mikrofony`, `audio / głośniki`, `audio / interkom`, `oświetlenie / pulpity`, `oświetlenie / oprawy`, `oświetlenie / węzły DMX`, `sieć / switche`, `sieć / routery i AP`, `sieć / światłowody`, `sterowanie`, `synchronizacja`, `zasilanie`, `rigging` (dwa ostatnie dojdą po MVP, ale warto używać już teraz).
+- **Kategorie** (zbiór otwarty, ale trzymajmy się spójności): `wideo / kamery`, `wideo / źródła`, `wideo / przełączanie`, `wideo / konwertery`, `wideo / wyświetlacze`, `wideo / LED`, `wideo / nagrywanie i streaming`, `audio / pulpity`, `audio / stageboxy`, `audio / mikrofony`, `audio / głośniki`, `audio / DI i konwertery`, `audio / interkom`, `oświetlenie / pulpity`, `oświetlenie / oprawy`, `oświetlenie / węzły DMX`, `sieć / switche`, `sieć / routery i AP`, `sieć / światłowody`, `sterowanie`, `synchronizacja`, `zasilanie`, `rigging` (dwa ostatnie dojdą po MVP, ale warto używać już teraz).
 - **Etykiety portów**: jak na obudowie, wielkimi literami, z numerem (`SDI IN 1`, `HDMI OUT`, `LAN 2`, `DMX OUT`). Port bez numeru, jeśli jest jedyny danego rodzaju.
 - **Klucz urządzenia**: z modelu, małymi literami (`kd-1`, `ptz-4k`). **Klucz portu**: z etykiety (`sdi-in-1`).
 - **Model**: tak, jak na obudowie producenta; producent osobno.
