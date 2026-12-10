@@ -22,6 +22,8 @@ import { searchCatalog, addFromCatalog, uniqueName, starterRegistries, ensureReg
 import { saveDefinition, forkDefinition, draftRevision, impactOf, portDrafts, newPortId, renameInstance, type PortDraft, type DefinitionMeta } from '../src/definitions.ts';
 import { patchList, toCsv } from '../src/reports.ts';
 import { cableListPdf } from '../src/reportPdf.ts';
+import { cableLabels, cableLabelsCsv } from '../src/cableLabels.ts';
+import { cableLabelsPdf, LABEL_SHEETS, DEFAULT_LABEL_SHEET } from '../src/cableLabelsPdf.ts';
 import { diagramPdf } from '../src/diagramPdf.ts';
 import latinFontUrl from '@fontsource/roboto/files/roboto-latin-400-normal.woff?url';
 import latinExtFontUrl from '@fontsource/roboto/files/roboto-latin-ext-400-normal.woff?url';
@@ -42,6 +44,7 @@ import { plan as planCmd } from '../src/plan.ts';
 import { validate } from '../src/validation.ts';
 import type { Issue } from '../src/types.ts';
 import { planConnection, bestPort, usageOf, portKey, type Plan, type Usage } from '../src/editor/connect.ts';
+import { openBulkPatch } from './bulkPatchUi.ts';
 import type { PortRef } from '../src/types.ts';
 import { CanvasBackend } from './canvasBackend.ts';
 import type { Camera } from './types.ts';
@@ -689,11 +692,14 @@ function bindRoomField(el: HTMLElement, id: string) {
 /** Panel przy zaznaczeniu wielu bloków: liczba i „Przenieś do sali”. */
 function renderMultiProps(el: HTMLElement) {
   const ids = [...selectedNodes].filter((id) => store.state.equipment[id] || store.state.cabinets?.[id]), free = ids.filter((id) => !lockedReason(store, id));
+  const devs = ids.filter((id) => store.state.equipment[id]);
   el.style.display = 'block';
   el.innerHTML = `<h3>Zaznaczenie</h3><div class="meta">Zaznaczono ${ids.length} bloków. Esc czyści zaznaczenie.</div>
     <label>Sala<select id="m-room"${free.length ? '' : ' disabled'}>${roomOptions(store)}</select></label>
     ${free.length < ids.length ? `<div class="meta">${ids.length - free.length} z nich stoi na planie albo w szafie lub racku: tych nie przeniesiesz tutaj.</div>` : ''}
-    <button id="m-move"${free.length ? '' : ' disabled'}>Przenieś do sali</button>`;
+    <button id="m-move"${free.length ? '' : ' disabled'}>Przenieś do sali</button>
+    ${devs.length >= 2 ? '<button id="m-bulk">Połącz zakres portów…</button>' : ''}`;
+  el.querySelector('#m-bulk')?.addEventListener('click', () => bulkPatch(devs[0], devs[1]));
   el.querySelector('#m-move')!.addEventListener('click', () => {
     const sid = (el.querySelector('#m-room') as HTMLSelectElement).value || null;
     try { store.dispatch(sid ? 'Przenieś do sali' : 'Usuń przypisanie do sali', moveToRoom(free, sid, sid && roomFramesOn(store.state) ? placeBesideRoom(store.state, view, free, sid) : {})); rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); say(`Przeniesiono ${free.length} bloków`); }
@@ -725,6 +731,7 @@ function renderProps() {
     <div class="meta">${rev.model} · rewizja ${inst.definitionRevision}${outdated ? ` <b class="warn">(najnowsza: ${def.latestRevision})</b>` : ''}</div>
     <button id="p-edit">Edytuj definicję…</button>
     ${outdated ? `<button id="p-upg">Zaktualizuj do rewizji ${def.latestRevision}</button>` : ''}
+    <button id="p-bulk">Połącz zakres portów…</button>
     ${roomField(id)}<button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
   bindRoomField(el, id);
   const nm = el.querySelector('#p-name') as HTMLInputElement;
@@ -737,6 +744,11 @@ function renderProps() {
   el.querySelector('#p-edit')!.addEventListener('click', () => openDefEditor(inst.definitionId));
   el.querySelector('#p-upg')?.addEventListener('click', () => void upgradeOne(id));
   el.querySelector('#p-del')!.addEventListener('click', () => void removeSelected(id));
+  el.querySelector('#p-bulk')!.addEventListener('click', () => bulkPatch(id));
+}
+/** Bulk Patch (jedna transakcja = jeden krok cofania); po zatwierdzeniu pełna przebudowa schematu. */
+function bulkPatch(fromId?: string, toId?: string) {
+  openBulkPatch({ store, say, applied: () => { rebuild(); revalidate(); draw(); } }, fromId, toId);
 }
 
 /** Opcje listy typów kabla: najpierw pasujące do obu złączy portów, potem pozostałe. */
@@ -959,6 +971,8 @@ function openDefEditor(defId: string) {
 const pdfFonts = async () => { const get = async (u: string) => new Uint8Array(await (await fetch(u)).arrayBuffer()); return { latin: await get(latinFontUrl), latinExt: await get(latinExtFontUrl) }; };
 const buildCableListPdf = async () => cableListPdf(store.state, { fonts: await pdfFonts(), projectName: store.state.name ?? 'Projekt', date: new Date().toISOString().slice(0, 10) });
 (window as any).__editor.cableListPdf = buildCableListPdf;
+const buildCableLabelsPdf = async (sheet = DEFAULT_LABEL_SHEET, perEnd = true, only?: string[]) => cableLabelsPdf(store.state, { fonts: await pdfFonts(), projectName: store.state.name ?? 'Projekt', sheet, perEnd, only });
+(window as any).__editor.cableLabelsPdf = buildCableLabelsPdf;
 const buildDiagramPdf = async () => diagramPdf(store.state, view, { color: settings.exportColor, fonts: await pdfFonts(), projectName: store.state.name ?? 'Projekt', date: new Date().toISOString().slice(0, 10) });
 (window as any).__editor.diagramPdf = buildDiagramPdf;
 document.getElementById('b-diagpdf')!.onclick = async () => {
@@ -988,7 +1002,7 @@ function openReport() {
         <td>${esc(r.fromDevice)} · ${esc(r.fromPort)}</td><td>${esc(r.toDevice)} · ${esc(r.toPort)}</td><td>${esc(store.state.registries[r.signal]?.name ?? r.signal)}</td>
         <td>${r.lengthSource === 'estimated' ? '<i class="warn" title="oszacowana z planu">~</i> ' : ''}${r.cableId ? `<input class="f-len" type="number" min="0" step="0.5" value="${r.lengthMm !== undefined ? r.lengthMm / 1000 : ''}" aria-label="Długość w metrach">` : (r.medium === 'physical' ? '<span class="warn" title="Połączenie bez kabla: zaznacz je na schemacie i przypisz kabel">brak kabla</span>' : '—')}</td>
         <td>${r.stockLengthMm !== undefined ? r.stockLengthMm / 1000 : r.suggestedStockMm !== undefined ? `<i class="warn" title="propozycja do weryfikacji">${r.suggestedStockMm / 1000}?</i>` : ''}</td></tr>`).join('')}</tbody></table>${rows.length ? '' : '<div class="none">Brak połączeń</div>'}</div>
-      <div class="btns"><button id="r-num">Ponumeruj brakujące</button><button id="r-csv">Eksport CSV…</button><button id="r-pdf">Eksport PDF…</button><button id="r-close" class="primary">Zamknij</button></div></div>`;
+      <div class="btns"><button id="r-num">Ponumeruj brakujące</button><button id="r-csv">Eksport CSV…</button><button id="r-pdf">Eksport PDF…</button><button id="r-labels">Etykiety…</button><button id="r-close" class="primary">Zamknij</button></div></div>`;
     ov.querySelectorAll('.f-len').forEach((el) => {
       el.addEventListener('keydown', (e) => e.stopPropagation());
       el.addEventListener('change', () => {
@@ -999,6 +1013,7 @@ function openReport() {
     });
     ov.querySelector('#r-num')!.addEventListener('click', () => { store.dispatch('Numeruj kable', cmd.numberMissingCables()); redraw(); say('Nadano numery'); });
     ov.querySelector('#r-close')!.addEventListener('click', () => ov.remove());
+    ov.querySelector('#r-labels')!.addEventListener('click', () => openLabels(redraw));
     ov.querySelector('#r-pdf')!.addEventListener('click', async () => {
       if (!inTauri) { say('Eksport działa w aplikacji'); return; }
       try {
@@ -1021,6 +1036,53 @@ function openReport() {
   };
   redraw();
 }
+// ---------- etykiety kabli: arkusze PDF i CSV dla drukarek etykiet ----------
+function openLabels(changed: () => void) {
+  const ov = document.createElement('div'); ov.id = 'labelsdialog';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:11';
+  document.body.appendChild(ov);
+  let sheet = DEFAULT_LABEL_SHEET, perEnd = true;
+  const sel = [...selectedNodes];
+  let scope: 'all' | 'sel' = sel.length ? 'sel' : 'all';
+  const opts = () => ({ perEnd, only: scope === 'sel' ? sel : undefined });
+  const redraw = () => {
+    const { labels, unnumbered } = cableLabels(store.state, opts());
+    ov.innerHTML = `<div class="dlg" style="width:520px"><h2>Etykiety kabli</h2>
+      <div class="imp" id="l-info">${labels.length} etykiet${unnumbered ? ` · <b class="warn">${unnumbered} kabli bez numeru pominięto</b>` : ''}</div>
+      <label>Zakres <select id="l-scope"><option value="all"${scope === 'all' ? ' selected' : ''}>Cały projekt</option><option value="sel"${scope === 'sel' ? ' selected' : ''}${sel.length ? '' : ' disabled'}>Zaznaczone bloki (${sel.length})</option></select></label>
+      <label>Arkusz (PDF) <select id="l-sheet">${Object.entries(LABEL_SHEETS).map(([k, v]) => `<option value="${k}"${k === sheet ? ' selected' : ''}>${v.name}</option>`).join('')}</select></label>
+      <label><input type="checkbox" id="l-perend"${perEnd ? ' checked' : ''}> Etykieta na każdy koniec kabla</label>
+      <div class="btns">${unnumbered ? '<button id="l-num">Ponumeruj brakujące</button>' : ''}<button id="l-csv">Eksport CSV…</button><button id="l-pdf">Eksport PDF…</button><button id="l-close" class="primary">Zamknij</button></div></div>`;
+    ov.querySelector('#l-scope')!.addEventListener('change', (e) => { scope = (e.target as HTMLSelectElement).value as 'all' | 'sel'; redraw(); });
+    ov.querySelector('#l-sheet')!.addEventListener('change', (e) => { sheet = (e.target as HTMLSelectElement).value; });
+    ov.querySelector('#l-perend')!.addEventListener('change', (e) => { perEnd = (e.target as HTMLInputElement).checked; redraw(); });
+    ov.querySelector('#l-num')?.addEventListener('click', () => { store.dispatch('Numeruj kable', cmd.numberMissingCables()); changed(); redraw(); say('Nadano numery'); });
+    ov.querySelector('#l-close')!.addEventListener('click', () => ov.remove());
+    ov.querySelector('#l-pdf')!.addEventListener('click', async () => {
+      if (!inTauri) { say('Eksport działa w aplikacji'); return; }
+      if (!labels.length) { say('Brak kabli z numerem'); return; }
+      try {
+        const r = await buildCableLabelsPdf(sheet, perEnd, opts().only);
+        const target = await saveDialog({ filters: [{ name: 'PDF', extensions: ['pdf'] }], defaultPath: exportName(store.state.name, 'etykiety-kabli', undefined, 'pdf') });
+        if (!target) return;
+        await invoke('save_autosave', { path: /\.pdf$/i.test(target) ? target : target + '.pdf', data: Array.from(r.bytes) });
+        say(`Zapisano ${nameOf(target)} (${r.labels} etykiet, ${r.pages} str.)`);
+      } catch (err) { say('Błąd eksportu PDF: ' + String(err)); }
+    });
+    ov.querySelector('#l-csv')!.addEventListener('click', async () => {
+      if (!inTauri) { say('Eksport działa w aplikacji'); return; }
+      if (!labels.length) { say('Brak kabli z numerem'); return; }
+      try {
+        const target = await saveDialog({ filters: [{ name: 'CSV', extensions: ['csv'] }], defaultPath: exportName(store.state.name, 'etykiety-kabli', undefined, 'csv') });
+        if (!target) return;
+        await invoke('save_autosave', { path: /\.csv$/i.test(target) ? target : target + '.csv', data: Array.from(new TextEncoder().encode(cableLabelsCsv(cableLabels(store.state, opts())))) });
+        say('Zapisano ' + nameOf(target));
+      } catch (e) { say('Błąd eksportu: ' + String(e)); }
+    });
+  };
+  redraw();
+}
+(window as any).__editor.openLabels = () => openLabels(() => {});
 document.getElementById('b-report')!.onclick = openReport;
 (window as any).__editor.openReport = openReport;
 (window as any).__editor.dl = () => dl.prims;

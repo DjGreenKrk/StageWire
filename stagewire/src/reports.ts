@@ -58,7 +58,7 @@ export function cableList(p: Project): CableRow[] {
   return patchList(p).filter((r) => r.medium === 'physical' && r.cableType !== '');
 }
 
-const csvCell = (v: unknown): string => {
+export const csvCell = (v: unknown): string => {
   const s = v === undefined || v === null ? '' : String(v);
   return /[",\n;]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };

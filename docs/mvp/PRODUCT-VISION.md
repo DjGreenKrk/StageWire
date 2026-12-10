@@ -1,23 +1,26 @@
 # PRODUCT-VISION — wizja produktu
 
-Status: wersja 0.1 do audytu · 2026-10-31 · nazwa robocza: **Stagewire** (placeholder; wymaga sprawdzenia kolizji znaków towarowych, zob. OPEN-QUESTIONS Q-01)
+Status: wersja 0.1 do audytu · 2026-10-31, korekta licencji i porównania z konkurencją 2026-12-10 · nazwa robocza: **Stagewire** (placeholder; wymaga sprawdzenia kolizji znaków towarowych, zob. OPEN-QUESTIONS Q-01)
 
 Oznaczenia pewności: [FAKT], [WNIOSEK], [HIPOTEZA], [DECYZJA]. Persony i metryki poniżej to **[HIPOTEZA]**: nie przeprowadzono badań użytkowników (luka B1).
 
 ## 1. Jednozdaniowa wizja
 
-> Darmowe, otwartoźródłowe, działające offline narzędzie, w którym technik lub projektant AV w jednym projekcie rysuje salę w skali, rozmieszcza urządzenia, łączy ich porty i jednym kliknięciem otrzymuje komplet dokumentacji dla ekipy.
+> Darmowe, działające offline narzędzie z dostępnym kodem źródłowym (source-available), w którym technik lub projektant AV w jednym projekcie rysuje salę w skali, rozmieszcza urządzenia, łączy ich porty i jednym kliknięciem otrzymuje komplet dokumentacji dla ekipy.
+
+Licencja: PolyForm Shield 1.0.0. To licencja *source-available*, **nie open source** w rozumieniu OSI: kod można czytać, modyfikować i rozpowszechniać, ale nie wolno budować na nim produktu konkurencyjnego (szczegóły: [LICENSING.md](../../LICENSING.md), ADR-032, OPEN-QUESTIONS Q-03).
 
 To **narzędzie do projektowania**, nie wizualizator. Wartością jest poprawny, spójny model techniczny wydarzenia, a nie obraz.
 
 ## 2. Problem
 
-Przygotowanie techniczne wydarzenia rozbija się dziś na osobne artefakty: rzut sali (CAD lub PDF), schemat sygnałowy (rysunek), listy sprzętu i kabli (arkusz kalkulacyjny), packlista. Każda zmiana wymaga ręcznej aktualizacji wszystkich. Istniejące rozwiązania leżą na biegunach:
+Przygotowanie techniczne wydarzenia rozbija się dziś na osobne artefakty: rzut sali (CAD lub PDF), schemat sygnałowy (rysunek), listy sprzętu i kabli (arkusz kalkulacyjny), packlista. Każda zmiana wymaga ręcznej aktualizacji wszystkich. Istniejące rozwiązania [WNIOSEK, stan publicznych materiałów na 2026-12]:
 
-- **Narzędzia webowe do schematów AV** — szybkie i proste, ale płaskie: bez skali sali, bez stabilnych identyfikatorów portów, z kluczowymi funkcjami za paywallem i zależne od chmury.
+- **Proste narzędzia webowe do schematów AV** — szybkie, ale zwykle płaskie: bez skali sali, z kluczowymi funkcjami za paywallem i zależne od chmury.
 - **Wtyczki do pakietów CAD** — precyzyjne technicznie, ale ciężkie, drogie, zależne od pełnego CAD i z niespójną integralnością danych.
+- **Dedykowane narzędzia do dokumentacji AV** (np. Patchify) — łączą schemat portów, plan przestrzeni, racki, trasy kablowe i dokumentację, deklarują pracę offline w wersji desktopowej i duże biblioteki urządzeń, ale działają w modelu komercyjnej subskrypcji, z zamkniętym formatem i bazą. Wcześniejsze uogólnienie, że konkurencja nie ma planu w skali, racków ani pracy offline, jest dla tej kategorii nieaktualne (analiza: issue #3).
 
-Brakuje narzędzia pośredniego: **precyzyjnego modelu połączeń + lekkiego planu w skali + szybkiego edytora, w otwartym formacie**.
+StageWire nie konkuruje brakiem tych funkcji u innych, tylko połączeniem: **precyzyjny model połączeń + lekki plan w skali + szybki edytor, w otwartym, udokumentowanym formacie, bez konta i subskrypcji, z naciskiem na technikę sceniczną i wydarzenia tymczasowe** (w tym zasilanie i rozdzielnice).
 
 ## 3. Użytkownicy docelowi (hipotezy do zweryfikowania)
 
@@ -81,16 +84,19 @@ IFC/BIM (np. most do BIMCraft), MVR/GDTF, widok 3D, współpraca zespołowa i se
 
 ## 7. Odróżnienie od istniejących rozwiązań
 
-| Wymiar | Narzędzia webowe | Wtyczki CAD | **StageWire (cel)** |
-|---|---|---|---|
-| Cena/licencja | plan Starter z limitami, funkcje płatne | komercyjny, część pakietu CAD | Darmowy, kod źródłowy dostępny (PolyForm Shield) |
-| Działanie offline | zapis pomijany bez sieci | tak (desktop) | **Offline-first** |
-| Plan w skali | brak | tak (pełny CAD) | Lekki plan 2D w mm z Z |
-| Tożsamość portu | indeks | nazwa/ID mieszane | **Stabilne ID** |
-| Walidacja | blokująca | nieblokująca, na żądanie | Nieblokująca, ciągła, wyjaśniająca |
-| Otwarty format | dokument w chmurze | zamknięty format własny | Otwarty ZIP+JSON ze schematem |
-| Próg wejścia | niski | wysoki | Niski (cel) |
-| Racki | brak widoku | tak | Model w MVP, elewacja później |
+| Wymiar | Proste narzędzia webowe | Wtyczki CAD | Patchify | **StageWire (cel)** |
+|---|---|---|---|---|
+| Cena/licencja | plan Starter z limitami, funkcje płatne | komercyjny, część pakietu CAD | komercyjna subskrypcja | Darmowy, source-available (PolyForm Shield, nie OSI open source) |
+| Działanie offline | zapis pomijany bez sieci | tak (desktop) | deklarowane w wersji desktopowej | **Offline-first**, bez konta |
+| Plan w skali | brak | tak (pełny CAD) | plan przestrzeni | Lekki plan 2D w mm z Z |
+| Tożsamość portu | indeks | nazwa/ID mieszane | brak danych | **Stabilne ID** |
+| Walidacja | blokująca | nieblokująca, na żądanie | brak danych | Nieblokująca, ciągła, wyjaśniająca |
+| Otwarty format | dokument w chmurze | zamknięty format własny | zamknięty format własny | Otwarty ZIP+JSON ze schematem |
+| Biblioteka urządzeń | różnie | w pakiecie CAD | duża (deklarowane ponad 5000 modeli) | Mniejsza, otwarte paczki z pochodzeniem i licencją |
+| Próg wejścia | niski | wysoki | średni | Niski (cel) |
+| Racki | brak widoku | tak | tak | Model w MVP, elewacja później |
+
+Kolumna Patchify opiera się na publicznych materiałach producenta (stan 2026-12-09, issue #3; źródła: <https://patchify.app/>, <https://patchify.app/changelog>, <https://patchify.app/tools>), bez praktycznego testu. „Brak danych” nie oznacza braku funkcji. Funkcje, ceny i limity wymagają ponownego sprawdzenia przed użyciem w materiałach zewnętrznych.
 
 ## 8. Wskaźniki sukcesu (hipotezy do kalibracji)
 
