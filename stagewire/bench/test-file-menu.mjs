@@ -38,7 +38,7 @@ const title = () => page.title();
 // start bez projektu = „Nowy” (okno bez ścieżki)
 await page.goto('http://localhost:5195/editor.html?new=1'); await ready();
 check('nowy projekt jest pusty', (await counts()).devices === 0);
-check('katalog zawiera 22 urządzenia (14 ogólnych + 8 Blackmagic)', (await page.$$('#cat-list button[data-cat]')).length === 22);
+check('katalog zawiera 38 urządzeń (14 ogólnych + 8 Blackmagic + 16 w pakietach StageWire)', (await page.$$('#cat-list button[data-cat]')).length === 38);
 await page.click('#cat-list button[data-cat="camera_sdi"]');
 await page.evaluate(() => window.__editor.look(400, 110, 1));
 await page.click('#cat-list button[data-cat="monitor_hdmi"]');
