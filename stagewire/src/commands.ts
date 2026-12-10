@@ -147,6 +147,35 @@ export const cmd = {
     };
   },
 
+  /**
+   * Bulk Patch: wiele połączeń w jednej transakcji (jeden krok cofania).
+   * Bez niejawnego nadpisywania: port zajęty ponad pojemność (także przez wcześniejszy wiersz tej partii),
+   * duplikat pary lub port w obrębie jednego urządzenia odrzuca całą partię, a model zostaje bez zmian.
+   */
+  bulkConnect(rows: { from: PortRef; to: PortRef; signalKey: string; medium?: Medium; cableTypeKey?: string }[]): Mutator {
+    return (d) => {
+      if (!rows.length) throw new CommandError('Brak połączeń do utworzenia');
+      const base = baseOf(d);
+      const key = (r: PortRef) => `${r.instanceId}/${r.portId}`;
+      const load = new Map<string, number>(), pairs = new Set<string>();
+      const touch = (a: string, b: string) => { load.set(a, (load.get(a) ?? 0) + 1); load.set(b, (load.get(b) ?? 0) + 1); pairs.add(a + '|' + b); pairs.add(b + '|' + a); };
+      for (const c of Object.values(base.connections)) touch(key(c.from), key(c.to));
+      rows.forEach((r, i) => {
+        const n = i + 1;
+        if (r.from.instanceId === r.to.instanceId) throw new CommandError(`Wiersz ${n}: to samo urządzenie`);
+        const a = key(r.from), b = key(r.to);
+        if (pairs.has(a + '|' + b)) throw new CommandError(`Wiersz ${n}: te porty są już połączone`);
+        for (const ref of [r.from, r.to]) {
+          const pd = pinnedRevision(base, ref.instanceId).ports[ref.portId];
+          if (!pd) throw new CommandError(`Wiersz ${n}: port ${ref.portId} nie istnieje w przypiętej rewizji`);
+          if ((load.get(key(ref)) ?? 0) + 1 > pd.capacity) throw new CommandError(`Wiersz ${n}: port „${pd.label}” na „${base.equipment[ref.instanceId].name}” jest zajęty`);
+        }
+        touch(a, b);
+      });
+      for (const r of rows) cmd.connect(r.from, r.to, r.signalKey, { medium: r.medium, cableTypeKey: r.cableTypeKey })(d);
+    };
+  },
+
   disconnect(connectionId: Id): Mutator {
     return (d) => {
       if (!d.connections[connectionId]) throw new CommandError(`Brak połączenia ${connectionId}`);
