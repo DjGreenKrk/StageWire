@@ -45,6 +45,8 @@ import { validate } from '../src/validation.ts';
 import type { Issue } from '../src/types.ts';
 import { planConnection, bestPort, usageOf, portKey, type Plan, type Usage } from '../src/editor/connect.ts';
 import { openBulkPatch } from './bulkPatchUi.ts';
+import { openTrace } from './traceUi.ts';
+import type { Trace } from '../src/signalTrace.ts';
 import { openReplaceDevice } from './replaceDeviceUi.ts';
 import type { PortRef } from '../src/types.ts';
 import { CanvasBackend } from './canvasBackend.ts';
@@ -172,6 +174,8 @@ let edgePrim = new Map<string, number[]>();
 let edgeObj = new Map<string, any>(); // prymitywy krawędzi (kolorowanie wg walidacji)
 let issueList: Issue[] = [];
 let selectedEdge: string | undefined;
+/** Połączenia podświetlonego toru Signal Trace (pusty = brak podświetlenia). */
+let traceEdges = new Set<string>();
 let selectedNode: string | undefined;
 /** Zaznaczenie wielu bloków (Ctrl+klik, Shift+przeciągnięcie ramką); `selectedNode` = ostatnio kliknięty (panel właściwości). Nie trafia do pliku. */
 let selectedNodes = new Set<string>();
@@ -463,6 +467,7 @@ host.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && traceEdges.size) setTrace(undefined);
   if (e.key === 'Escape') { mode = { m: 'idle' }; armed = undefined; status = new Map(); if (selectedNodes.size > 1) { selectedNodes = new Set(); selectedNode = undefined; renderProps(); } say('Anulowano'); draw(); }
   else if (e.ctrlKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); void saveProject(e.shiftKey); }
   else if (e.ctrlKey && (e.key === 'o' || e.key === 'O')) { e.preventDefault(); void openProjectDialog(); }
@@ -526,6 +531,11 @@ function drawOverlay() {
       octx.fillStyle = 'rgba(18,18,18,.85)'; octx.fillRect(x0 - 2, sy - 15, tw + 4, 13); octx.fillStyle = C.text; octx.fillText(txt, x0, sy - 5);
     }
   }
+  if (traceEdges.size) { // tor Signal Trace: różowe, szersze linie pod zaznaczeniem
+    octx.lineWidth = 4; octx.strokeStyle = '#FF4081'; octx.globalAlpha = 0.85;
+    for (const cid of traceEdges) { const pts = edgePrim.get(cid); if (!pts) continue; octx.beginPath(); for (let i = 0; i < pts.length; i += 2) { const [x, y] = toScreen(pts[i], pts[i + 1]); i ? octx.lineTo(x, y) : octx.moveTo(x, y); } octx.stroke(); }
+    octx.globalAlpha = 1;
+  }
   if (selectedEdge) {
     const pts = edgePrim.get(selectedEdge);
     if (pts) { octx.beginPath(); for (let i = 0; i < pts.length; i += 2) { const [x, y] = toScreen(pts[i], pts[i + 1]); i ? octx.lineTo(x, y) : octx.moveTo(x, y); } octx.lineWidth = 3; octx.strokeStyle = C.green; octx.stroke(); }
@@ -552,6 +562,8 @@ function drawOverlay() {
 // ---------- API do testów automatycznych (Playwright) ----------
 (window as any).__editor = {
   ready: true,
+  /** Połączenia podświetlonego toru Signal Trace. */
+  traced: () => [...traceEdges],
   metrics: M,
   cam,
   store,
@@ -737,6 +749,7 @@ function renderProps() {
     <button id="p-edit">Edytuj definicję…</button>
     ${outdated ? `<button id="p-upg">Zaktualizuj do rewizji ${def.latestRevision}</button>` : ''}
     <button id="p-bulk">Połącz zakres portów…</button>
+    <button id="p-trace">Śledź sygnał…</button>
     <button id="p-repl">Zamień urządzenie…</button>
     ${roomField(id)}<button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
   bindRoomField(el, id);
@@ -751,7 +764,15 @@ function renderProps() {
   el.querySelector('#p-upg')?.addEventListener('click', () => void upgradeOne(id));
   el.querySelector('#p-del')!.addEventListener('click', () => void removeSelected(id));
   el.querySelector('#p-bulk')!.addEventListener('click', () => bulkPatch(id));
+  el.querySelector('#p-trace')!.addEventListener('click', () => openTrace({ store, say, highlight: setTrace }, id));
   el.querySelector('#p-repl')!.addEventListener('click', () => openReplaceDevice({ store, say, applied: () => { rebuild(); revalidate(); draw(); renderProps(); } }, id));
+}
+/** Podświetlenie toru Signal Trace na schemacie i planie; undefined wyłącza (także Esc na schemacie). */
+function setTrace(t: Trace | undefined) {
+  traceEdges = new Set(t?.connections ?? []);
+  const pairs = (t?.connections ?? []).map((cid) => { const c = store.state.connections[cid]; return [c.from.instanceId, c.to.instanceId] as [string, string]; });
+  planApi?.setTrace(t ? { instances: t.instances, pairs } : undefined);
+  draw();
 }
 /** Bulk Patch (jedna transakcja = jeden krok cofania); po zatwierdzeniu pełna przebudowa schematu. */
 function bulkPatch(fromId?: string, toId?: string) {
