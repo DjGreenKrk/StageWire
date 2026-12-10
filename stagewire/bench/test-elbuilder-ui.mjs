@@ -16,9 +16,11 @@ await page.goto('http://localhost:5239/editor.html?new=1'); await page.waitForFu
 const E = (fn, arg) => page.evaluate(fn, arg);
 const u = (f) => '/@fs/' + path.join(root, 'src', f).split(path.sep).join('/');
 const mine = () => E(async (cu) => { const m = await import(cu); return m.catalogEntries.filter((e) => e.packId === 'moje-urzadzenia').map((e) => e.model); }, u('catalog/index.ts'));
+// limit czasu otwarcia: 400 ms na komputerze deweloperskim; wolne współdzielone runnery CI ustawiają własny (SW_UI_OPEN_BUDGET_MS)
+const OPEN_BUDGET_MS = Number(process.env.SW_UI_OPEN_BUDGET_MS ?? 400);
 const fill = async (id, v) => { await page.fill('#' + id, v); };
 
-{ const ms = await E(async () => { const t = performance.now(); document.getElementById('b-newel').click(); while (!document.getElementById('elbuilder')) await new Promise((r) => requestAnimationFrame(r)); return Math.round(performance.now() - t); }); console.log('czas otwarcia kreatora [ms]:', ms); check('kreator otwiera się w < 400 ms', ms < 400, ms); await page.keyboard.press('Escape'); await page.waitForTimeout(150); check('Esc zamyka kreator', !(await page.$('#elbuilder'))); }
+{ const ms = await E(async () => { const t = performance.now(); document.getElementById('b-newel').click(); while (!document.getElementById('elbuilder')) await new Promise((r) => requestAnimationFrame(r)); return Math.round(performance.now() - t); }); console.log('czas otwarcia kreatora [ms]:', ms); check(`kreator otwiera się w < ${OPEN_BUDGET_MS} ms`, ms < OPEN_BUDGET_MS, ms); await page.keyboard.press('Escape'); await page.waitForTimeout(150); check('Esc zamyka kreator', !(await page.$('#elbuilder'))); }
 // wejścia do kreatora
 await page.click('#b-newel'); await page.waitForSelector('#elbuilder');
 check('przycisk „+ Element elektryczny…” w panelu katalogu otwiera kreator', await page.isVisible('#elbuilder'));
