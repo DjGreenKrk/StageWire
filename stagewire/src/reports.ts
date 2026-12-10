@@ -1,6 +1,8 @@
 import type { Project } from './types.ts';
 
 export interface CableRow {
+  /** Połączenie, z którego powstał wiersz. */
+  connectionId?: string;
   /** Kabel powiązany z wierszem (brak dla połączeń bez kabla, np. bezprzewodowych). */
   cableId?: string;
   number: string;
@@ -35,10 +37,11 @@ function portLabel(p: Project, ref: { instanceId: string; portId: string }): str
 export function patchList(p: Project): CableRow[] {
   const stock = [...(p.settings.stockCableLengthsMm ?? [])].sort((a, b) => a - b);
   const rows: CableRow[] = [];
-  for (const c of Object.values(p.connections)) {
+  for (const [cid, c] of Object.entries(p.connections)) {
     const cab = c.cableId ? p.cables[c.cableId] : undefined;
     const suggested = cab?.lengthMm !== undefined ? stock.find((s) => s >= cab.lengthMm!) : undefined;
     rows.push({
+      connectionId: cid,
       cableId: c.cableId ?? undefined,
       number: cab?.number ?? '',
       cableType: cab?.cableTypeKey ?? '',

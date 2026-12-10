@@ -54,6 +54,8 @@ export const MIGRATIONS: Migration[] = [
   { id: 'v1.0-to-v1.1', title: 'Format 1.0 → 1.1 (piętra, sale bez obrysu, przypisanie do sali)', applies: (v) => majorOf(v) === 1 && compareFormat(v, '1.1.0-draft') < 0, to: '1.1.0-draft', up: (j) => j },
   // #20: rodzaj trasy kablowej (domyślnie koryto), zapas i przekrój tras, rzędna piętra, średnica kabla; istniejące trasy dostają rodzaj „tray”.
   { id: 'v1.1-to-v1.2', title: 'Format 1.1 → 1.2 (rodzaje tras kablowych, zapasy, wypełnienie)', applies: (v) => majorOf(v) === 1 && compareFormat(v, '1.2.0-draft') < 0, to: '1.2.0-draft', up: migrate11to12 },
+  // #23: status prac montażowych, ekipa i stan zwrotu przy urządzeniach i kablach; pola addytywne, stare projekty bez statusu.
+  { id: 'v1.2-to-v1.3', title: 'Format 1.2 → 1.3 (status montażu, ekipy, zwrot sprzętu)', applies: (v) => majorOf(v) === 1 && compareFormat(v, '1.3.0-draft') < 0, to: '1.3.0-draft', up: (j) => j },
 ];
 
 export interface MigrationResult { json: any; applied: string[]; from: string; to: string }

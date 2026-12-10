@@ -11,7 +11,7 @@ export function syntheticProject(devices: number, connections: number, seed = 1,
     `prt_${dir}${i}`, { label: `${dir.toUpperCase()} ${i + 1}`, order: i, connectorKey: 'std/bnc-75', signalKeys: ['std/sdi-3g'], direction: dir, side: 'auto' as const, capacity: 1 },
   ]));
   const p: Project = {
-    formatVersion: '1.2.0-draft', id: 'prj_synth', name: 'Synthetic', settings: { stockCableLengthsMm: [1000, 3000, 5000, 10000, 20000] },
+    formatVersion: '1.3.0-draft', id: 'prj_synth', name: 'Synthetic', settings: { stockCableLengthsMm: [1000, 3000, 5000, 10000, 20000] },
     registries: {
       'std/bnc-75': { kind: 'connector', name: 'BNC' },
       'std/sdi-3g': { kind: 'signal', name: 'SDI 3G', prefix: 'V' },

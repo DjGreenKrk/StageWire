@@ -165,6 +165,9 @@
           "properties": { "cabinetId": { "$ref": "#/$defs/id" }, "x": { "type": "number" }, "y": { "type": "number" } }
         },
         "jumpers": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "workStatus": { "enum": ["prepared", "laid", "connected", "labeled", "tested"] },
+        "crew": { "type": "string", "maxLength": 60 },
+        "returnStatus": { "enum": ["packed", "returned", "missing"] },
         "mount": {
           "type": "object",
           "required": ["rackId", "uStart", "face", "slot"],
@@ -205,6 +208,8 @@
         "stockLengthMm": { "type": "number", "exclusiveMinimum": 0 },
         "lengthSource": { "enum": ["manual", "estimated", "unknown"] },
         "diameterMm": { "type": "number", "exclusiveMinimum": 0 },
+        "workStatus": { "enum": ["prepared", "laid", "connected", "labeled", "tested"] },
+        "crew": { "type": "string", "maxLength": 60 },
         "estimateBasis": { "type": "object" }
       }
     }

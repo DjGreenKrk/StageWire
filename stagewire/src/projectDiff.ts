@@ -56,6 +56,7 @@ export function diffProjects(aJson: unknown, bJson: unknown): ProjectDiff {
     ...ch('montaż w racku', x.mount, y.mount, (v) => fmtMount(v === x.mount ? a : b, v)),
     ...ch('etykiety portów', x.portOverrides, y.portOverrides, (v) => (v ? `${Object.keys(v).length} zmienionych` : 'brak')),
     ...ch('uwagi', (x as any).notes, (y as any).notes),
+    ...ch('status montażu', x.workStatus, y.workStatus), ...ch('ekipa', x.crew, y.crew), ...ch('zwrot', x.returnStatus, y.returnStatus),
   ], out);
 
   // lokalizacja wynikowa (sala/piętro/obudowa) — także gdy zmieniła się przez przeniesienie racka
@@ -77,6 +78,7 @@ export function diffProjects(aJson: unknown, bJson: unknown): ProjectDiff {
     ...ch('typ', x.cableTypeKey, y.cableTypeKey, (v) => regName(v === x.cableTypeKey ? a : b, v)),
     ...ch('długość', x.lengthMm, y.lengthMm, m),
     ...ch('z magazynu', (x as any).stockLengthMm, (y as any).stockLengthMm, m),
+    ...ch('status montażu', x.workStatus, y.workStatus), ...ch('ekipa', x.crew, y.crew),
   ], out);
 
   const routes = (p: Project) => Object.fromEntries(Object.entries(p.spaces ?? {}).flatMap(([sid, s]: [string, any]) => Object.entries(s.cableRoutes ?? {}).map(([rid, r]: [string, any]) => [rid, { ...r, _space: sid }])));

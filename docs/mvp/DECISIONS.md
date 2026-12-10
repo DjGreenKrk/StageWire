@@ -628,3 +628,15 @@ Kontekst: pierwsze testy właściciela na prawdziwym projekcie (`projekt2.sw`) w
 5. **Format 1.2.0-draft:** migracja `v1.1-to-v1.2` ustawia `kind: "tray"` istniejącym trasom. Korpus: `fixtures/routes-v1-1.json`.
 
 **Konsekwencje.** Starsze wersje programu nie otworzą projektu 1.2. Brakujące dane nie są zerami: raport i walidacja mówią, czego brakuje.
+
+## ADR-069: Status prac montażowych, ekipy i zwrot sprzętu w projekcie (2026-12-10)
+
+**Kontekst.** Dokumentacja montażowa (#23) potrzebuje stanu prac ekipy przy kablach i urządzeniach oraz stanu zwrotu sprzętu po evencie.
+
+**Decyzja.**
+1. Urządzenie i kabel mają opcjonalne `workStatus` (`prepared`, `laid`, `connected`, `labeled`, `tested`) i `crew` (nazwa ekipy, tekst do 60 znaków). Urządzenie ma też opcjonalne `returnStatus` (`packed`, `returned`, `missing`); brak pola = „niezwrócony”.
+2. Status nie zastępuje walidacji: raporty zawsze pokazują uwagi walidacji obiektu obok statusu.
+3. Strefa w filtrach raportów to grupa ze schematu (ramka „Grupy…”); pole `zoneId` instancji pozostaje nieużywane.
+4. **Format 1.3.0-draft:** migracja `v1.2-to-v1.3` zmienia tylko numer wersji; stare projekty nie mają statusów.
+
+**Konsekwencje.** Starsze wersje programu nie otworzą projektu 1.3. Porównanie wersji (#22) pokazuje zmiany statusu i ekipy.
