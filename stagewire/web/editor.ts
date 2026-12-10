@@ -94,7 +94,7 @@ function ask(title: string, text: string, buttons: [string, string][]): Promise<
 }
 
 /** Pusty projekt: bez urządzeń, definicji i rejestrów (te dochodzą z katalogu przy pierwszym użyciu). */
-function emptyProject(): Project { const p = syntheticProject(0, 0, 1, true); p.definitions = {}; p.registries = {}; p.spaces = {}; p.name = 'Nowy projekt'; for (const u of UPGRADES) u.apply(p as any); p.ext = { upgrades: { applied: UPGRADES.map((u) => u.id) } }; return p; }
+function emptyProject(): Project { const p = syntheticProject(0, 0, 1, true); p.id = newId('prj'); p.definitions = {}; p.registries = {}; p.spaces = {}; p.name = 'Nowy projekt'; for (const u of UPGRADES) u.apply(p as any); p.ext = { upgrades: { applied: UPGRADES.map((u) => u.id) } }; return p; }
 let restored = false;
 /** Informacja po otwarciu pliku: migracja formatu albo plik z nowszą wersją drobną (pokazywana po starcie). */
 let openNote = '';

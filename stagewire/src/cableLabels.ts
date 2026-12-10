@@ -1,8 +1,9 @@
 // Etykiety kabli (roadmapa #3, P1): po jednej etykiecie na każdy koniec kabla, do druku na arkuszach (PDF) albo w programie drukarki etykiet (CSV).
-// Etykieta mówi, który to kabel (numer), na który koniec ją nakleić i dokąd prowadzą oba końce. Kody QR dojdą później.
+// Etykieta mówi, który to kabel (numer), na który koniec ją nakleić i dokąd prowadzą oba końce; kod QR wskazuje projekt i kabel (`qr.ts`).
 import type { Project, Id } from './types.ts';
 import { locationLabel, enclosureOf } from './location.ts';
 import { csvCell } from './reports.ts';
+import { cableQrText } from './qr.ts';
 
 export interface CableLabelEnd { device: string; port: string; location?: string }
 
@@ -19,6 +20,8 @@ export interface CableLabel {
   signal: string;
   lengthMm?: number;
   lengthSource?: 'manual' | 'estimated' | 'unknown';
+  /** Treść kodu QR: `stagewire:<projekt>/<kabel>`. */
+  qr: string;
 }
 
 export interface CableLabelSet {
@@ -62,7 +65,7 @@ export function cableLabels(p: Project, o: CableLabelOptions = {}): CableLabelSe
     if (!cab) continue;
     if (!cab.number) { unnumbered++; continue; }
     const a = endOf(p, c.from), b = endOf(p, c.to);
-    const base = { cableId: c.cableId, number: cab.number, cableType: regName(p, cab.cableTypeKey), signal: regName(p, c.signalKey), lengthMm: cab.lengthMm, lengthSource: cab.lengthSource };
+    const base = { cableId: c.cableId, number: cab.number, cableType: regName(p, cab.cableTypeKey), signal: regName(p, c.signalKey), lengthMm: cab.lengthMm, lengthSource: cab.lengthSource, qr: cableQrText(p.id, c.cableId) };
     if (perEnd) labels.push({ ...base, end: 'A', here: a, there: b }, { ...base, end: 'B', here: b, there: a });
     else labels.push({ ...base, here: a, there: b });
   }
@@ -82,14 +85,15 @@ export function labelLength(l: Pick<CableLabel, 'lengthMm' | 'lengthSource'>): s
  * CSV etykiet (jeden wiersz = jedna etykieta) do importu w programach drukarek etykiet (np. DYMO Connect, Brady Workstation, P-touch Editor):
  * UTF-8 z BOM, separator średnik, CRLF, jak lista kabli. Kolejność kolumn jest stała (programy drukarek mapują pola po kolumnach):
  * Numer; Koniec (A/B, puste przy jednej etykiecie na kabel); Tu: urządzenie; Tu: port; Tu: lokalizacja; Drugi koniec: urządzenie;
- * Drugi koniec: port; Drugi koniec: lokalizacja; Typ kabla; Sygnał; Długość (np. „12,5 m”, „~” = oszacowana z planu).
+ * Drugi koniec: port; Drugi koniec: lokalizacja; Typ kabla; Sygnał; Długość (np. „12,5 m”, „~” = oszacowana z planu); QR (treść kodu do pola kodu kreskowego QR).
+ * Nowe kolumny dochodzą tylko na końcu.
  */
-export const LABEL_CSV_COLUMNS = ['Numer', 'Koniec', 'Tu: urządzenie', 'Tu: port', 'Tu: lokalizacja', 'Drugi koniec: urządzenie', 'Drugi koniec: port', 'Drugi koniec: lokalizacja', 'Typ kabla', 'Sygnał', 'Długość'] as const;
+export const LABEL_CSV_COLUMNS = ['Numer', 'Koniec', 'Tu: urządzenie', 'Tu: port', 'Tu: lokalizacja', 'Drugi koniec: urządzenie', 'Drugi koniec: port', 'Drugi koniec: lokalizacja', 'Typ kabla', 'Sygnał', 'Długość', 'QR'] as const;
 
 export function cableLabelsCsv(set: CableLabelSet): string {
   const lines = [LABEL_CSV_COLUMNS.join(';')];
   for (const l of set.labels) {
-    lines.push([l.number, l.end ?? '', l.here.device, l.here.port, l.here.location, l.there.device, l.there.port, l.there.location, l.cableType, l.signal, labelLength(l)].map(csvCell).join(';'));
+    lines.push([l.number, l.end ?? '', l.here.device, l.here.port, l.here.location, l.there.device, l.there.port, l.there.location, l.cableType, l.signal, labelLength(l), l.qr].map(csvCell).join(';'));
   }
   return '﻿' + lines.join('\r\n') + '\r\n';
 }

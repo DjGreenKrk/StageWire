@@ -4,6 +4,7 @@ import fontkit from '@pdf-lib/fontkit';
 import type { Project } from './types.ts';
 import type { PdfFonts } from './render/pdfExport.ts';
 import { cableLabels, labelLength, type CableLabel, type CableLabelOptions } from './cableLabels.ts';
+import { qrMatrix, QR_QUIET } from './qr.ts';
 
 const PT = 72 / 25.4;
 const A4 = { w: 210, h: 297 };
@@ -13,7 +14,9 @@ export interface LabelSheet { name: string; cols: number; rows: number; w: numbe
 
 export const LABEL_SHEETS: Record<string, LabelSheet> = {
   'a4-3x8': { name: 'A4, 24 etykiety 70 × 37 mm', cols: 3, rows: 8, w: 70, h: 37, left: 0, top: 0.5, gapX: 0, gapY: 0 },
-  'a4-2x7': { name: 'A4, 14 etykiet 99,1 × 38,1 mm', cols: 2, rows: 7, w: 99.1, h: 38.1, left: 4.65, top: 15.15, gapX: 2.5, gapY: 0 },
+  'a4-2x7': { name: 'A4, 14 etykiet 99,1 × 38,1 mm (Avery L7163)', cols: 2, rows: 7, w: 99.1, h: 38.1, left: 4.65, top: 15.15, gapX: 2.5, gapY: 0 },
+  'avery-l7160': { name: 'Avery L7160: A4, 21 etykiet 63,5 × 38,1 mm', cols: 3, rows: 7, w: 63.5, h: 38.1, left: 7.21, top: 15.15, gapX: 2.54, gapY: 0 },
+  'avery-l7165': { name: 'Avery L7165: A4, 8 etykiet 99,1 × 67,7 mm', cols: 2, rows: 4, w: 99.1, h: 67.7, left: 4.65, top: 13.1, gapX: 2.5, gapY: 0 },
 };
 export const DEFAULT_LABEL_SHEET = 'a4-3x8';
 export const A4_MM = A4;
@@ -53,8 +56,18 @@ export async function cableLabelsPdf(p: Project, o: { fonts: PdfFonts; projectNa
   const lineMm = (pt: number) => (pt / PT) * 1.3;
   const endText = (e: CableLabel['here']) => `${e.device} · ${e.port}${e.location ? ` (${e.location})` : ''}`;
 
+  /** Kod QR w prawym dolnym rogu: bok bez ciszy = qrSide − 2 × cisza; moduł nie mniejszy niż QR_MIN_MODULE_MM (pilnują tego rozmiary arkuszy). */
+  const qrSide = Math.min(Math.max(sheet.h - 2 * pad, 18), 24);
+  const drawQr = (page: PDFPage, text: string, x: number, y: number) => {
+    const m = qrMatrix(text), n = m.length, mod = qrSide / (n + 2 * QR_QUIET);
+    // jedna ścieżka na kod (poziome odcinki ciemnych modułów), w jednostkach modułu; drawSvgPath liczy y w dół od (x, y) = lewy górny róg
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { if (!m[r][c]) continue; let e = c; while (e + 1 < n && m[r][e + 1]) e++; d += `M${c + QR_QUIET} ${r + QR_QUIET}h${e - c + 1}v1h${-(e - c + 1)}z`; c = e; }
+    page.drawSvgPath(d, { x: x * PT, y: (y + qrSide) * PT, scale: mod * PT, color: black, borderWidth: 0 });
+  };
   const drawLabel = (page: PDFPage, l: CableLabel, x0: number, yTop: number) => {
-    const inner = sheet.w - 2 * pad;
+    drawQr(page, l.qr, x0 + sheet.w - pad - qrSide + QR_QUIET * 0.4, yTop - sheet.h + pad - QR_QUIET * 0.4);
+    const inner = sheet.w - 2 * pad - qrSide + 2 * QR_QUIET * 0.4;
     let y = yTop - pad - big / PT;
     draw(page, fit(l.number, inner * 0.6, big), x0 + pad, y, big);
     if (l.end) { const t = `koniec ${l.end}`; draw(page, t, x0 + sheet.w - pad - width(t, small) / PT, y + (big - small) / PT, small, grey); }
