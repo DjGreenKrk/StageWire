@@ -35,7 +35,7 @@ export function defaultCableType(p: Project, a: string, b: string, signalKey: st
 }
 
 /** Usuwa połączenia (z kaskadą na osierocone kable i layouty widoków). Mutuje szkic. */
-function removeConnections(d: Project, ids: Id[]): void {
+export function removeConnections(d: Project, ids: Id[]): void {
   const base = baseOf(d);
   const removed = new Set(ids);
   const cables = new Set<Id>();
