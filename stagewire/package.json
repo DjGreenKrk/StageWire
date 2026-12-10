@@ -6,6 +6,7 @@
   "description": "PoC-1: rdzeń, format i pionowy plaster (bez GUI). Nazwa robocza.",
   "scripts": {
     "test": "vitest run",
+    "test:ui": "node scripts/run-ui-tests.mjs",
     "typecheck": "tsc --noEmit",
     "fixtures": "node scripts/make-fixtures.mjs",
     "bench": "node --experimental-strip-types bench/bench.ts",
