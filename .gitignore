@@ -3,7 +3,7 @@ node_modules/
 stagewire/dist-web/
 stagewire/installer/
 stagewire/src-tauri/target/
-stagewire/src-tauri/target-v2/
+stagewire/src-tauri/target-*/
 stagewire/src-tauri/gen/
 
 # wyniki pomiarów z lokalnych maszyn (zawierają ścieżki użytkownika)

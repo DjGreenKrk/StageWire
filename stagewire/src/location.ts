@@ -4,7 +4,6 @@
 import type { Project, Id } from './types.ts';
 import { CommandError, type Mutator } from './store.ts';
 import { placementKey, rackPlacementKey } from './plan.ts';
-import { floorsOf } from './floors.ts';
 
 export interface Location { spaceId: Id; floorId?: Id; via?: { kind: 'cabinet' | 'rack'; id: Id } }
 type Kind = 'equipment' | 'racks' | 'cabinets';
@@ -84,15 +83,43 @@ export function checkAssignments(p: Project, v: string[]): void {
 /** Ramki sal i pięter oraz podpis lokalizacji na schemacie (ustawienie projektu `roomFrames`, ADR-067). */
 export const roomFramesOn = (p: Project): boolean => (p.settings as { roomFrames?: boolean } | undefined)?.roomFrames === true;
 export const setRoomFrames = (on: boolean): Mutator => (d) => { d.settings ??= {} as Project['settings']; if (on) (d.settings as { roomFrames?: boolean }).roomFrames = true; else delete (d.settings as { roomFrames?: boolean }).roomFrames; };
-/** Numer piętra na schemacie (1 = pierwsze na liście), undefined = sala bez piętra. */
-export const floorNo = (p: Project, floorId: Id | undefined): number | undefined => { if (!floorId) return undefined; const i = floorsOf(p).findIndex(([k]) => k === floorId); return i >= 0 ? i + 1 : undefined; };
-/** Podpis lokalizacji, np. „P2 · Rozdzielnia R2 · RG-2” albo „P2 · Rozdzielnia R2 · Rack A, U12”; brak lokalizacji = undefined. */
-export function locationLabel(p: Project, id: Id): string | undefined {
+/**
+ * Skrót piętra na schemacie z jego nazwy (polska numeracja): „Parter” = P0, „Piętro 1” / „1 piętro” = P1, „Poziom -1” = P-1.
+ * Nazwa bez numeru i bez „parter” nie ma skrótu (undefined): podpis używa wtedy samej nazwy piętra. Sala bez piętra: undefined.
+ */
+export function floorTag(p: Project, floorId: Id | undefined): string | undefined {
+  const name = floorId ? (p.floors?.[floorId] as { name?: string } | undefined)?.name : undefined; if (name === undefined) return undefined;
+  if (/\bparter\b/i.test(name)) return 'P0';
+  const m = /(^|[^\p{L}\d])([-−–]?\s?\d+)(?!\d)/u.exec(name);
+  return m ? `P${m[2].replace(/[−–]/, '-').replace(/\s/g, '')}` : undefined;
+}
+/** Oznaczenie piętra w podpisie: skrót z nazwy albo, gdy nazwa nie ma numeru, cała nazwa piętra. */
+const floorPart = (p: Project, floorId: Id | undefined): string | undefined => floorTag(p, floorId) ?? (floorId ? (p.floors?.[floorId] as { name?: string } | undefined)?.name : undefined);
+/** Części podpisu lokalizacji: piętro, sala, obudowa (z pozycją U w racku). */
+export function locationParts(p: Project, id: Id): { floor?: string; room: string; enclosure?: string; u?: string } | undefined {
   const loc = locationOf(p, id); if (!loc) return undefined;
-  const n = floorNo(p, loc.floorId), parts = [...(n ? [`P${n}`] : []), String((p.spaces?.[loc.spaceId] as any)?.name ?? loc.spaceId)];
-  if (loc.via?.kind === 'cabinet') parts.push(String((p.cabinets?.[loc.via.id] as any)?.name ?? loc.via.id));
-  else if (loc.via?.kind === 'rack') { const m = ((p.equipment[id] ?? p.cabinets?.[id]) as any)?.mount; parts.push(`${(p.racks?.[loc.via.id] as any)?.name ?? loc.via.id}${m?.uStart ? `, U${m.uStart}` : ''}`); }
-  return parts.join(' · ');
+  const floor = floorPart(p, loc.floorId), room = String((p.spaces?.[loc.spaceId] as any)?.name ?? loc.spaceId);
+  if (loc.via?.kind === 'cabinet') return { floor, room, enclosure: String((p.cabinets?.[loc.via.id] as any)?.name ?? loc.via.id) };
+  if (loc.via?.kind === 'rack') { const m = ((p.equipment[id] ?? p.cabinets?.[id]) as any)?.mount; return { floor, room, enclosure: String((p.racks?.[loc.via.id] as any)?.name ?? loc.via.id), ...(m?.uStart ? { u: `U${m.uStart}` } : {}) }; }
+  return { floor, room };
+}
+const joinParts = (x: { floor?: string; room: string; enclosure?: string; u?: string }): string =>
+  [...(x.floor ? [x.floor] : []), x.room, ...(x.enclosure ? [`${x.enclosure}${x.u ? `, ${x.u}` : ''}`] : [])].join(' · ');
+/** Podpis lokalizacji, np. „P2 · Rozdzielnia R2 · RG-2” albo „P2 · Rozdzielnia R2 · Rack A, U12”; brak lokalizacji = undefined. */
+export function locationLabel(p: Project, id: Id): string | undefined { const x = locationParts(p, id); return x ? joinParts(x) : undefined; }
+/**
+ * Podpis lokalizacji skrócony do `max` znaków tak, by zostało to, czego szuka technik: najpierw skracana jest nazwa sali, potem piętra,
+ * na końcu obudowy; pozycja U w racku zostaje zawsze.
+ */
+export function locationLabelFit(p: Project, id: Id, max: number): string | undefined {
+  const x = locationParts(p, id); if (!x) return undefined;
+  let s = joinParts(x); if (s.length <= max) return s;
+  const cut = (t: string, by: number) => (by <= 0 ? t : t.length - by >= 2 ? t.slice(0, t.length - by - 1).trimEnd() + '…' : t.slice(0, 1) + '…');
+  for (const k of ['room', 'floor', 'enclosure'] as const) {
+    const v = x[k]; if (!v) continue;
+    x[k] = cut(v, s.length - max); s = joinParts(x); if (s.length <= max) return s;
+  }
+  return s;
 }
 
 /**

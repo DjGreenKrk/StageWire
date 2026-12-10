@@ -2,7 +2,7 @@ import type { Project } from '../types.ts';
 import { cablePaths } from '../lengths.ts';
 import { rackPlacementKey, rackFootprint, inPlacedHolder, spaceOrigin, byDrawOrder } from '../plan.ts';
 import { passagesOf, passageLength } from '../passage.ts';
-import { roomFramesOn, locationLabel } from '../location.ts';
+import { roomFramesOn, locationLabel, locationLabelFit } from '../location.ts';
 
 /**
  * DrawList: renderer-agnostyczna lista prymitywów (ARCHITECTURE §3, ADR-017). Czysta funkcja `model + widok → DrawList`.
@@ -245,7 +245,7 @@ export function diagramDrawList(p: Project, v: DiagramView): DrawList {
     rects.push({ t: 'rect', id: iid, x: n.x + w / 2, y: n.y + h / 2, w, h, rot: 0, fill: C.surface, stroke: cab ? C.warn : C.border, lw: cab ? 2 : 1 });
     texts.push({ t: 'text', id: iid, x: n.x + 8, y: n.y + 17, s: fitText(inst.name, w - 16, 13), size: 13, color: C.text });
     const loc = nodeLocation(p, iid), hd = headerOf(p, iid);
-    if (loc) texts.push({ t: 'text', id: iid, x: n.x + 8, y: n.y + HEADER + 9, s: fitText(loc, w - 16, 10), size: 10, color: C.info });
+    if (loc) texts.push({ t: 'text', id: iid, x: n.x + 8, y: n.y + HEADER + 9, s: locationLabelFit(p, iid, Math.max(1, Math.floor((w - 16) / (10 * 0.56)))) ?? fitText(loc, w - 16, 10), size: 10, color: C.info });
     const { left, right } = portsOf(p, iid);
     left.forEach(([pid, q], i) => {
       const y = n.y + hd + i * PORT_H + PORT_H / 2;

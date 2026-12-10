@@ -35,7 +35,7 @@ await page.fill(`.r-sname[data-id="${room[0]}"]`, 'Rozdzielnia R2'); await page.
 await page.check('.r-obj[data-id="eqi_c1"]'); await page.check('.r-obj[data-id="eqi_m"]');
 await page.selectOption('#r-target', room[0]); await page.click('#r-move'); st = await state();
 check('„Przenieś zaznaczone do sali” przypisuje oba urządzenia', st.equipment.eqi_c1.assignedSpaceId === room[0] && st.equipment.eqi_m.assignedSpaceId === room[0]);
-check('lista pokazuje lokalizację „P2 · Rozdzielnia R2”', (await page.textContent('#r-objs')).includes('P2 · Rozdzielnia R2'));
+check('lista pokazuje lokalizację „P1 · Rozdzielnia R2” (Parter = P0)', (await page.textContent('#r-objs')).includes('P1 · Rozdzielnia R2'));
 await page.screenshot({ path: path.join(out, 'sw-sale-1-okno.png') });
 await page.click('#r-close');
 await E(() => window.__editor.selectNode('eqi_m'));

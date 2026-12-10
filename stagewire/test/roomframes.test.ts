@@ -9,13 +9,15 @@ import { cabCmd } from '../src/cabinets.ts';
 import { rackCmd } from '../src/racks.ts';
 import { plan } from '../src/plan.ts';
 import { floorCmd } from '../src/floors.ts';
-import { assignCmd, locationOf } from '../src/location.ts';
+import { assignCmd, locationOf, floorTag, locationLabelFit } from '../src/location.ts';
 import { autoLayout } from '../src/groups.ts';
 import { nodeSize, type DiagramView, type Prim } from '../src/render/drawlist.ts';
 import { roomFrames, roomFrameIssues, locationLabel, roomFramesOn, setRoomFrames, placeBesideRoom, moveToRoom, nodesInRect } from '../src/roomFrames.ts';
 import { setNodePositions } from '../src/layout.ts';
 import { pendingUpgrades, upgradeCmd } from '../src/migrations.ts';
 import { diagramPdf } from '../src/diagramPdf.ts';
+import { rackPdf } from '../src/rackPdf.ts';
+import { pdfSafe } from '../src/render/pdfText.ts';
 import { syntheticProject } from '../src/synthetic.ts';
 
 const T = (key: string, label: string, signal: string, direction: string) => ({ key, label, connector: 'std/din-terminal', signals: [signal], direction });
@@ -29,7 +31,7 @@ const font = (f: string) => new Uint8Array(readFileSync(fileURLToPath(new URL(`.
 const fonts = { latin: font('roboto-latin-400-normal.woff'), latinExt: font('roboto-latin-ext-400-normal.woff') };
 const pdfText = async (b: Uint8Array) => { const d = await pdfjs.getDocument({ data: b.slice(), useSystemFonts: false }).promise; const pg = await d.getPage(1); return (await pg.getTextContent()).items.map((i: any) => i.str).join('').replace(/\s+/g, ''); };
 
-/** Parter (P1): Korytarz z kamerą 1; Piętro 2 (P2): Korytarz z kamerą 2 i Rozdzielnia R2 z mikserem; kamera 3 bez lokalizacji; pusta sala Magazyn. */
+/** Parter (P0): Korytarz z kamerą 1; Piętro 2 (P2): Korytarz z kamerą 2 i Rozdzielnia R2 z mikserem; kamera 3 bez lokalizacji; pusta sala Magazyn. */
 const mk = () => {
   const p = syntheticProject(0, 0, 1, true); p.definitions = {}; p.registries = {}; p.equipment = {}; p.connections = {}; p.cables = {}; p.placements = {}; p.spaces = {}; p.views = {};
   const s = new Store(p);
@@ -67,7 +69,7 @@ describe('podpis lokalizacji', () => {
   });
   it('dwie sale „Korytarz” na różnych piętrach mają różne podpisy', () => {
     const s = mk();
-    expect(locationLabel(s.state, 'eqi_k1')).toBe('P1 · Korytarz');
+    expect(locationLabel(s.state, 'eqi_k1')).toBe('P0 · Korytarz');
     expect(locationLabel(s.state, 'eqi_k2')).toBe('P2 · Korytarz');
   });
 });
@@ -109,7 +111,7 @@ describe('ramki pięter i sal', () => {
   });
   it('PDF schematu zawiera ramki i podpisy lokalizacji', async () => {
     const s = on(mk()), r = await diagramPdf(s.state, viewOf(s), { fonts, projectName: 'Obiekt' }), t = await pdfText(r.bytes);
-    for (const w of ['RozdzielniaR2', 'P2·Piętro2', 'P1·Korytarz']) expect(t).toContain(w);
+    for (const w of ['RozdzielniaR2', 'P2·Piętro2', 'P0·Korytarz', 'P0·Parter']) expect(t).toContain(w);
   });
 });
 
@@ -156,5 +158,57 @@ describe('zaznaczanie ramką (nodesInRect)', () => {
     expect(nodesInRect(s.state, v, { x0: -5, y0: -5, x1: w + 5, y1: h + 5 })).toEqual(['eqi_k1']);
     expect(nodesInRect(s.state, v, { x0: -5, y0: -5, x1: w - 5, y1: h + 5 })).toEqual([]);
     expect(nodesInRect(s.state, v, { x1: -5, y1: -5, x0: 400 + w, y0: h + 5 }).sort()).toEqual(['eqi_k1', 'eqi_k2']);
+  });
+});
+
+describe('poprawki po teście w Tauri (#10)', () => {
+  it('skrót piętra z nazwy: Parter = P0, numer z nazwy, bez numeru = sama nazwa', () => {
+    const s = mk();
+    for (const [id, n] of [['flr_c', 'Piętro 1'], ['flr_d', '1 piętro'], ['flr_e', 'Poziom -1'], ['flr_f', 'Antresola'], ['flr_g', 'parter wysoki']] as const) s.dispatch('f', floorCmd.add(id, n));
+    expect(['flr_a', 'flr_b', 'flr_c', 'flr_d', 'flr_e', 'flr_f', 'flr_g'].map((f) => floorTag(s.state, f))).toEqual(['P0', 'P2', 'P1', 'P1', 'P-1', undefined, 'P0']);
+    s.dispatch('r', plan.addRoom('spc_ant', 'Kabina', 'flr_f')); s.dispatch('a', assignCmd.assign(['eqi_k3'], 'spc_ant'));
+    expect(locationLabel(s.state, 'eqi_k3')).toBe('Antresola · Kabina');
+  });
+  it('skrócony podpis w bloku zachowuje rack i pozycję U (skracana jest nazwa sali)', () => {
+    const s = mk();
+    s.dispatch('k', rackCmd.addRack('rck_a', { name: 'RG-2', units: 12 })); s.dispatch('a', assignCmd.assign(['rck_a'], 'spc_r'));
+    s.dispatch('e', addFromCatalog('rfr/sw', 'Switch', 'eqi_s')); s.dispatch('m', rackCmd.mount('eqi_s', { rackId: 'rck_a', uStart: 3, face: 'front', slot: 'full' }));
+    expect(locationLabel(s.state, 'eqi_s')).toBe('P2 · Rozdzielnia R2 · RG-2, U3');
+    const short = locationLabelFit(s.state, 'eqi_s', 27)!;
+    expect(short.length).toBeLessThanOrEqual(27); expect(short).toMatch(/^P2 · Rozdz.*… · RG-2, U3$/);
+    expect(locationLabelFit(s.state, 'eqi_s', 40)).toBe('P2 · Rozdzielnia R2 · RG-2, U3');
+  });
+  it('sala z samym pustym rackiem ma ramkę z opisem i mieści się w ramce swojego piętra', () => {
+    const s = on(mk());
+    s.dispatch('r', plan.addRoom('spc_srv', 'Serwerownia', 'flr_b'));
+    s.dispatch('k', rackCmd.addRack('rck_f', { name: 'RF-0', units: 12 })); s.dispatch('a', assignCmd.assign(['rck_f'], 'spc_srv'));
+    const v = viewOf(s), prims = roomFrames(s.state, v), srv = rectsOf(prims, 'rf:spc_srv')[0];
+    expect(srv).toBeDefined();
+    expect(prims.some((q) => q.t === 'text' && q.id === 'rf:spc_srv' && q.s.includes('RF-0') && q.s.includes('pusty'))).toBe(true);
+    expect(inside(srv, rectsOf(prims, 'ff:flr_b')[0])).toBe(true);
+    for (const r of rectsOf(prims, 'rf:')) if (r !== srv) expect(overlap(r, srv), r.id).toBe(false);
+    expect(overlap(rectsOf(prims, 'ff:flr_a')[0], rectsOf(prims, 'ff:flr_b')[0])).toBe(false);
+    expect(roomFrameIssues(s.state, v)).toEqual([]);
+  });
+  it('PDF racka podaje lokalizację racka; strzałka z nazwy nie zamienia się na „?”', async () => {
+    const s = mk();
+    s.dispatch('k', rackCmd.addRack('rck_a', { name: 'RG-2', units: 12 })); s.dispatch('a', assignCmd.assign(['rck_a'], 'spc_r'));
+    s.dispatch('e', addFromCatalog('rfr/sw', 'Konwerter HDMI → SDI', 'eqi_s')); s.dispatch('m', rackCmd.mount('eqi_s', { rackId: 'rck_a', uStart: 3, face: 'front', slot: 'full' }));
+    const t = await pdfText((await rackPdf(s.state, { fonts, projectName: 'Próba' })).bytes);
+    expect(t).toContain('P2·RozdzielniaR2·Próba');
+    expect(t).toContain('KonwerterHDMI->SDI'); expect(t).not.toContain('HDMI?SDI');
+  });
+  it('zastępniki znaków spoza fontu', () => {
+    const has = (cp: number) => cp < 0x250;
+    expect(pdfSafe('A → B ← C ↔ D', has)).toBe('A -> B <- C <-> D');
+    expect(pdfSafe('Ω', (cp) => cp < 0x80)).toBe('?');
+  });
+  it('PDF schematu: rysunek wypełnia pole arkusza i zaczyna się pod nagłówkiem', async () => {
+    const s = on(mk()), r = await diagramPdf(s.state, viewOf(s), { fonts, projectName: 'Obiekt' });
+    const d = await pdfjs.getDocument({ data: r.bytes.slice(), useSystemFonts: false }).promise, pg = await d.getPage(1), vp = pg.getViewport({ scale: 1 });
+    const items = ((await pg.getTextContent()).items as any[]).filter((i) => i.str.trim() && !i.str.includes('schemat blokowy') && !i.str.startsWith('Urządzeń:'));
+    const ys = items.map((i) => i.transform[5]), xs = items.map((i) => i.transform[4]), mm = 72 / 25.4;
+    expect(Math.max(...ys)).toBeGreaterThan(vp.height - 45 * mm); // najwyższy napis rysunku tuż pod nagłówkiem, nie w połowie strony
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(vp.width * 0.5); // rysunek zajmuje co najmniej pół szerokości arkusza
   });
 });

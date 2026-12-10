@@ -4,7 +4,7 @@ import { CommandError, type Store } from '../src/store.ts';
 import type { DiagramView } from '../src/render/drawlist.ts';
 import { floorCmd, floorsOf } from '../src/floors.ts';
 import { plan, hasOutline } from '../src/plan.ts';
-import { locationOf, enclosureOf, ownPlacementSpace, locationLabel } from '../src/location.ts';
+import { locationOf, enclosureOf, ownPlacementSpace, locationLabel, floorTag } from '../src/location.ts';
 import { placeBesideRoom, moveToRoom } from '../src/roomFrames.ts';
 import { newId } from '../src/ids.ts';
 
@@ -14,7 +14,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** Lista sal pogrupowana wg pięter (do <select>), z pozycją „Bez sali”. */
 export function roomOptions(store: Store, selected?: string): string {
   const p = store.state, rooms = Object.entries<any>(p.spaces ?? {}), byName = (a: [string, any], b: [string, any]) => String(a[1].name).localeCompare(String(b[1].name), 'pl', { numeric: true });
-  const opt = ([id, s]: [string, any]) => `<option value="${id}"${id === selected ? ' selected' : ''}>${esc(s.name)}${hasOutline(p, id) ? '' : ' (bez obrysu)'}</option>`;
+  const opt = ([id, s]: [string, any]) => `<option value="${id}"${id === selected ? ' selected' : ''}>${esc(s.name)}</option>`;
   const fl = floorsOf(p).map(([fid, f]) => { const rs = rooms.filter(([, s]) => s.floorId === fid).sort(byName); return rs.length ? `<optgroup label="${esc(f.name)}">${rs.map(opt).join('')}</optgroup>` : ''; }).join('');
   const none = rooms.filter(([, s]) => !s.floorId || !p.floors?.[s.floorId]).sort(byName);
   return `<option value=""${selected ? '' : ' selected'}>Bez sali</option>${fl}${none.length ? `<optgroup label="Bez piętra">${none.map(opt).join('')}</optgroup>` : ''}`;
@@ -36,11 +36,11 @@ export function createRoomsUi(c: RoomsUiCtx) {
   function open() {
     document.getElementById('roomsdialog')?.remove();
     const o = document.createElement('div'); o.id = 'roomsdialog';
-    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:10';
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding-top:5vh;z-index:10'; // u góry: okno rośnie w dół, przyciski nie skaczą
     o.innerHTML = `<div class="dlg" style="width:900px;max-height:90vh;display:flex;flex-direction:column"><h2>Sale i piętra</h2>
       <p class="imp">Sala może istnieć bez obrysu: przypisz do niej urządzenia, racki i szafy teraz, a obrys narysuj na planie, gdy będzie rzut. Osprzęt w szafie lub racku ma lokalizację obudowy.</p>
       <div style="display:flex;gap:16px;min-height:320px;flex:1;overflow:hidden">
-        <div style="width:360px;overflow:auto"><div class="btns" style="justify-content:flex-start;margin:0 0 8px"><button id="r-floor">+ Piętro</button><button id="r-room" class="primary">+ Sala</button></div><div id="r-tree"></div></div>
+        <div style="width:410px;overflow:auto"><div class="btns" style="justify-content:flex-start;margin:0 0 8px"><button id="r-floor">+ Piętro</button><button id="r-room" class="primary">+ Sala</button></div><div id="r-tree"></div></div>
         <div style="flex:1;display:flex;flex-direction:column;overflow:hidden"><input id="r-filter" placeholder="Szukaj…" style="margin:0 0 6px" value="${esc(filter)}">
           <div id="r-objs" style="flex:1;overflow:auto"></div>
           <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><select id="r-target" style="flex:1"></select><button id="r-move" class="primary">Przenieś zaznaczone do sali</button></div></div>
@@ -69,8 +69,8 @@ export function createRoomsUi(c: RoomsUiCtx) {
     function renderTree() {
       const p = store.state, rooms = Object.entries<any>(p.spaces ?? {}), count = (sid: string) => [...Object.keys(p.equipment), ...Object.keys(p.racks ?? {}), ...Object.keys(p.cabinets ?? {})].filter((id) => locationOf(p, id)?.spaceId === sid).length;
       const fl = floorsOf(p), floorSel = (sid: string, cur?: string) => `<select class="r-sfloor" data-id="${sid}"><option value="">bez piętra</option>${fl.map(([fid, f]) => `<option value="${fid}"${fid === cur ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`;
-      const roomRow = ([sid, s]: [string, any]) => `<div style="display:flex;gap:6px;align-items:center;padding:3px 0 3px 12px"><input class="r-sname" data-id="${sid}" value="${esc(s.name)}" style="flex:1;min-width:0">${floorSel(sid, s.floorId)}<span class="imp" title="Przypisane obiekty">${count(sid)}</span>${hasOutline(p, sid) ? '' : '<span class="imp" title="Sala bez obrysu">⬚</span>'}<button class="r-sdel" data-id="${sid}" title="Usuń salę">✕</button></div>`;
-      const sec = fl.map(([fid, f], i) => `<div class="pc" style="margin:0 0 8px"><div style="display:flex;gap:6px;align-items:center"><b>P${i + 1}</b><input class="r-fname" data-id="${fid}" value="${esc(f.name)}" style="flex:1;min-width:0"><button class="r-fup" data-id="${fid}" title="Wyżej"${i ? '' : ' disabled'}>▲</button><button class="r-fdown" data-id="${fid}" title="Niżej"${i < fl.length - 1 ? '' : ' disabled'}>▼</button><button class="r-fdel" data-id="${fid}">Usuń piętro</button></div>${rooms.filter(([, s]) => s.floorId === fid).map(roomRow).join('') || '<div class="imp" style="padding:3px 12px">Brak sal</div>'}</div>`).join('');
+      const roomRow = ([sid, s]: [string, any]) => { const n = count(sid); return `<div style="display:flex;gap:8px;align-items:center;padding:3px 0;margin-left:16px"><input class="r-sname" data-id="${sid}" value="${esc(s.name)}" style="flex:1;min-width:0">${floorSel(sid, s.floorId)}<span class="imp" title="Obiekty przypisane do sali" style="white-space:nowrap;min-width:3.2em;text-align:right">${n} ob.</span><span class="imp" title="${hasOutline(p, sid) ? 'Sala ma obrys na planie' : 'Sala bez obrysu: narysuj go na planie, gdy będzie rzut'}" style="width:1.2em;text-align:center;opacity:${hasOutline(p, sid) ? 0 : 1}">⬚</span><button class="r-sdel" data-id="${sid}" title="Usuń salę">✕</button></div>`; };
+      const sec = fl.map(([fid, f], i) => `<div class="pc" style="margin:0 0 8px"><div style="display:flex;gap:6px;align-items:center"><b style="min-width:2.2em">${esc(floorTag(p, fid) ?? '')}</b><input class="r-fname" data-id="${fid}" value="${esc(f.name)}" style="flex:1;min-width:0"><button class="r-fup" data-id="${fid}" title="Wyżej"${i ? '' : ' disabled style="opacity:.3;cursor:default"'}>▲</button><button class="r-fdown" data-id="${fid}" title="Niżej"${i < fl.length - 1 ? '' : ' disabled style="opacity:.3;cursor:default"'}>▼</button><button class="r-fdel" data-id="${fid}">Usuń piętro</button></div>${rooms.filter(([, s]) => s.floorId === fid).map(roomRow).join('') || '<div class="imp" style="padding:3px 12px">Brak sal</div>'}</div>`).join('');
       const loose = rooms.filter(([, s]) => !s.floorId || !p.floors?.[s.floorId]);
       q('#r-tree').innerHTML = sec + (loose.length || !fl.length ? `<div class="pc"><b>Bez piętra</b>${loose.map(roomRow).join('') || '<div class="imp" style="padding:3px 12px">Brak sal</div>'}</div>` : '');
       const tree = q('#r-tree');
@@ -92,7 +92,7 @@ export function createRoomsUi(c: RoomsUiCtx) {
       ].sort((a, b) => a[1].localeCompare(b[1], 'pl', { numeric: true }));
       const rows = all.filter(([, n, k]) => !f || `${n} ${k}`.toLowerCase().includes(f));
       for (const id of [...checked]) if (!all.some(([k]) => k === id) || lockedReason(store, id)) checked.delete(id);
-      q('#r-objs').innerHTML = rows.length ? `<table style="width:100%;border-collapse:collapse"><tr class="imp"><th></th><th style="text-align:left">Nazwa</th><th style="text-align:left">Sala</th></tr>${rows.map(([id, n, k]) => { const why = lockedReason(store, id); return `<tr${why ? ` title="${esc(why)}" style="opacity:.55"` : ''}><td><input type="checkbox" class="r-obj" data-id="${id}"${checked.has(id) ? ' checked' : ''}${why ? ' disabled' : ''} aria-label="Zaznacz ${esc(n)}"></td><td>${esc(n)} <span class="imp">${k}</span></td><td>${esc(locationLabel(p, id) ?? '—')}</td></tr>`; }).join('')}</table>` : '<div class="imp">Brak obiektów</div>';
+      q('#r-objs').innerHTML = rows.length ? `<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:28px"><col style="width:50%"><col></colgroup><tr class="imp"><th></th><th style="text-align:left">Nazwa</th><th style="text-align:left">Sala</th></tr>${rows.map(([id, n, k]) => { const why = lockedReason(store, id); return `<tr${why ? ` title="${esc(why)}" style="opacity:.55"` : ''}><td><input type="checkbox" class="r-obj" data-id="${id}"${checked.has(id) ? ' checked' : ''}${why ? ' disabled' : ''} aria-label="Zaznacz ${esc(n)}"></td><td style="padding:2px 12px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(n)}">${esc(n)} <span class="imp">${k}</span></td><td style="padding:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(locationLabel(p, id) ?? '')}">${esc(locationLabel(p, id) ?? '—')}</td></tr>`; }).join('')}</table>` : '<div class="imp">Brak obiektów</div>';
       q('#r-objs').querySelectorAll<HTMLInputElement>('.r-obj').forEach((e) => e.addEventListener('change', () => { if (e.checked) checked.add(e.dataset.id!); else checked.delete(e.dataset.id!); }));
     }
     function render() { renderTree(); renderObjs(); const t = q<HTMLSelectElement>('#r-target'), cur = t.value; t.innerHTML = roomOptions(store, cur || undefined); }
