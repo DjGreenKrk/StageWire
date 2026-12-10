@@ -13,6 +13,7 @@ StageWire korzysta z poniższych składników. Każdy pozostaje na własnej lice
 | Immer | 10.2.0 | MIT | stan i cofanie zmian |
 | Ajv | 8.20.0 | MIT | walidacja projektów i pakietów |
 | fflate | 0.8.3 | MIT | pakowanie plików projektu (ZIP) |
+| qrcode-generator | 2.0.4 | MIT | kody QR na etykietach kabli |
 | rbush | 4.0.1 | MIT | indeks przestrzenny planu |
 | @noble/hashes | 2.4.0 | MIT | sumy kontrolne |
 | @tauri-apps/api, @tauri-apps/plugin-dialog | 2.x | MIT lub Apache-2.0 | most do powłoki Tauri |
@@ -21,7 +22,7 @@ StageWire korzysta z poniższych składników. Każdy pozostaje na własnej lice
 
 ## Tylko do budowy i testów
 
-TypeScript (Apache-2.0), Vite (MIT), Vitest (MIT), fast-check (MIT), Playwright Core (Apache-2.0), @tauri-apps/cli (MIT lub Apache-2.0), @types/node i @types/rbush (MIT).
+TypeScript (Apache-2.0), Vite (MIT), Vitest (MIT), fast-check (MIT), Playwright Core (Apache-2.0), jsQR (Apache-2.0, odczyt kodów QR w testach), @tauri-apps/cli (MIT lub Apache-2.0), @types/node i @types/rbush (MIT).
 
 ## Dane
 
