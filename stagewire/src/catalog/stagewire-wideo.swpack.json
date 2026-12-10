@@ -1,0 +1,252 @@
+{
+  "format": "stagewire-pack/1",
+  "id": "stagewire-wideo",
+  "name": "StageWire — wideo",
+  "version": "1.0.0",
+  "author": "StageWire",
+  "license": "własne (projekt StageWire); fakty techniczne z dokumentacji producentów, opisy własne",
+  "description": "Kamery PTZ i konwertery spoza pakietu Blackmagic Design. Dane wpisane na podstawie publicznych kart katalogowych i instrukcji producentów, oznaczone jako wygenerowane i niezweryfikowane: przed użyciem w dokumentacji wykonawczej porównaj porty z egzemplarzem lub aktualnym dokumentem. Nie jest to oficjalna biblioteka żadnego producenta.",
+  "devices": [
+    {
+      "key": "md-hx",
+      "manufacturer": "Decimator Design",
+      "model": "MD-HX",
+      "category": "wideo / konwertery",
+      "tags": [
+        "konwerter",
+        "skaler",
+        "hdmi",
+        "sdi"
+      ],
+      "description": "Dwukierunkowy konwerter HDMI/SDI ze skalowaniem i konwersją klatkażu; wejście HDMI i SDI, cztery wyjścia SDI i wyjście HDMI. Zasilanie 5–32 V DC z gwintowaną blokadą.",
+      "dimensionsMm": {
+        "width": 79.5,
+        "depth": 123,
+        "height": 29.5
+      },
+      "ports": [
+        {
+          "key": "hdmi-in",
+          "label": "HDMI IN",
+          "connector": "std/hdmi-a",
+          "signals": [
+            "std/hdmi"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "sdi-in",
+          "label": "SDI IN",
+          "connector": "std/bnc-75",
+          "signals": [
+            "std/sdi-3g"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "sdi-out-1",
+          "label": "SDI OUT 1",
+          "connector": "std/bnc-75",
+          "signals": [
+            "std/sdi-3g"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "sdi-out-2",
+          "label": "SDI OUT 2",
+          "connector": "std/bnc-75",
+          "signals": [
+            "std/sdi-3g"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "sdi-out-3",
+          "label": "SDI OUT 3",
+          "connector": "std/bnc-75",
+          "signals": [
+            "std/sdi-3g"
+          ],
+          "direction": "out",
+          "note": "Aktywny przelot wejścia SDI lub dodatkowe wyjście (konfigurowalne)"
+        },
+        {
+          "key": "sdi-out-4",
+          "label": "SDI OUT 4",
+          "connector": "std/bnc-75",
+          "signals": [
+            "std/sdi-3g"
+          ],
+          "direction": "out",
+          "note": "Aktywny przelot wejścia SDI lub dodatkowe wyjście (konfigurowalne)"
+        },
+        {
+          "key": "hdmi-out",
+          "label": "HDMI OUT",
+          "connector": "std/hdmi-a",
+          "signals": [
+            "std/hdmi"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "usb",
+          "label": "USB",
+          "connector": "std/usb-mini-b",
+          "signals": [
+            "std/usb"
+          ],
+          "direction": "io",
+          "note": "Konfiguracja i aktualizacje"
+        },
+        {
+          "key": "dc-in",
+          "label": "DC IN",
+          "connector": "std/dc-barrel",
+          "signals": [
+            "std/power-dc"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "electrical": {
+            "voltageMinV": 5,
+            "voltageMaxV": 32
+          }
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Decimator MD-HX — specyfikacja (dystrybutor)",
+        "url": "https://fullcompass.com/prod/276196-decimator-md-hx-hdmi-sdi-cross-converter-with-scaling-and-frame-rate-conversion",
+        "note": "Oznaczenia wyjść SDI 3/4 do sprawdzenia na obudowie",
+        "generated": true
+      }
+    },
+    {
+      "key": "aw-ue70",
+      "manufacturer": "Panasonic",
+      "model": "AW-UE70",
+      "category": "wideo / kamery",
+      "tags": [
+        "ptz",
+        "4k",
+        "poe"
+      ],
+      "description": "Kamera PTZ 4K z wyjściami 3G-SDI i HDMI, sterowaniem IP, RS-422 i RS-232C oraz wejściem synchronizacji. Zasilanie 12 V DC lub PoE+.",
+      "dimensionsMm": {
+        "width": 160,
+        "depth": 179,
+        "height": 186
+      },
+      "weightKg": 1.5,
+      "ports": [
+        {
+          "key": "sdi-out",
+          "label": "3G/HD-SDI OUT",
+          "connector": "std/bnc-75",
+          "signals": [
+            "std/sdi-3g"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "hdmi-out",
+          "label": "HDMI",
+          "connector": "std/hdmi-a",
+          "signals": [
+            "std/hdmi"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "lan",
+          "label": "LAN",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/poe"
+          ],
+          "direction": "io",
+          "note": "Sterowanie IP i strumień; może zasilać kamerę (PoE+ 802.3at)"
+        },
+        {
+          "key": "dc-in",
+          "label": "DC IN 12V",
+          "connector": "std/dc-barrel",
+          "signals": [
+            "std/power-dc"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "electrical": {
+            "voltageMinV": 12,
+            "voltageMaxV": 12
+          }
+        },
+        {
+          "key": "mic-line-in",
+          "label": "MIC/LINE IN",
+          "connector": "std/jack-3-5",
+          "signals": [
+            "std/audio-unbalanced"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "gl-in",
+          "label": "G/L IN",
+          "connector": "std/bnc-75",
+          "signals": [
+            "std/video-reference"
+          ],
+          "direction": "in",
+          "note": "Black burst lub tri-level"
+        },
+        {
+          "key": "rs232-in",
+          "label": "RS-232C IN",
+          "connector": "std/mini-din-8",
+          "signals": [
+            "std/rs232"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "rs232-out",
+          "label": "RS-232C OUT",
+          "connector": "std/mini-din-8",
+          "signals": [
+            "std/rs232"
+          ],
+          "direction": "out"
+        },
+        {
+          "key": "rs422",
+          "label": "RS-422 CONTROL IN",
+          "connector": "std/rj45",
+          "signals": [
+            "std/rs422"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "usb",
+          "label": "USB",
+          "connector": "std/usb-mini-b",
+          "signals": [
+            "std/usb"
+          ],
+          "direction": "out",
+          "note": "Wyjście obrazu i dźwięku USB"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Panasonic AW-UE70 — specyfikacja",
+        "url": "https://pro-av.panasonic.net/en/products/aw-un70_ue70/spec.html",
+        "generated": true
+      }
+    }
+  ]
+}

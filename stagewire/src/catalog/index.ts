@@ -5,6 +5,11 @@ import { validatePack, deviceToRevision, definitionIdOf, type Pack, type PackDev
 import starterJson from './stagewire-starter.pack.json' with { type: 'json' };
 import registriesJson from './stagewire-registries.pack.json' with { type: 'json' };
 import blackmagicJson from './greencrew-blackmagic-design.swpack.json' with { type: 'json' };
+import audioJson from './stagewire-audio.swpack.json' with { type: 'json' };
+import videoJson from './stagewire-wideo.swpack.json' with { type: 'json' };
+import lightingJson from './stagewire-oswietlenie.swpack.json' with { type: 'json' };
+import networkJson from './stagewire-siec.swpack.json' with { type: 'json' };
+import powerJson from './stagewire-zasilanie.swpack.json' with { type: 'json' };
 
 /**
  * Katalog urządzeń = suma wczytanych pakietów (ADR-049). Pakiet startowy jest wbudowany; pakiety użytkownika
@@ -12,7 +17,9 @@ import blackmagicJson from './greencrew-blackmagic-design.swpack.json' with { ty
  */
 export const STARTER_ID = 'stagewire-starter';
 /** Pakiety wbudowane: nie można ich usunąć ani nadpisać plikiem z biblioteki. */
-export const BUILTIN_IDS = new Set([STARTER_ID, 'stagewire-registries', 'greencrew-blackmagic-design']);
+export const BUILTIN_IDS = new Set([STARTER_ID, 'stagewire-registries', 'greencrew-blackmagic-design', 'stagewire-audio', 'stagewire-wideo', 'stagewire-oswietlenie', 'stagewire-siec', 'stagewire-zasilanie']);
+/** Treść pakietów wbudowanych w kolejności wczytywania (słownik rejestrów przed urządzeniami, które go używają). */
+export const BUILTIN_PACKS: unknown[] = [starterJson, registriesJson, blackmagicJson, audioJson, videoJson, lightingJson, networkJson, powerJson];
 export interface CatalogEntry {
   /** Klucz w interfejsie i poleceniach: dla pakietu startowego sam klucz urządzenia (zgodność wsteczna), dla innych `pakiet/urządzenie`. */
   key: string; packId: string; packName: string; packVersion: string; devKey: string;
@@ -110,7 +117,7 @@ export function catalogEnclosures(): { key: string; packId: string; packName: st
   return [...packs.values()].flatMap((p) => (p.enclosures ?? []).map((e) => ({ key: `${p.id}/${e.key}`, packId: p.id, packName: p.name, enclosure: e })));
 }
 
-for (const json of [starterJson, registriesJson, blackmagicJson]) {
+for (const json of BUILTIN_PACKS) {
   const rep = installPack(json); if (!rep.pack || rep.errors.length) throw new Error('Pakiet wbudowany jest niepoprawny: ' + rep.errors.slice(0, 3).join('; '));
 }
 

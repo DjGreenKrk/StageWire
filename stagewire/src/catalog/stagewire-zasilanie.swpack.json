@@ -1,0 +1,130 @@
+{
+  "format": "stagewire-pack/1",
+  "id": "stagewire-zasilanie",
+  "name": "StageWire — zasilanie",
+  "version": "1.0.0",
+  "author": "StageWire",
+  "license": "własne (projekt StageWire); fakty techniczne z dokumentacji producentów, opisy własne",
+  "description": "Zasilacze awaryjne i dystrybucja zasilania w racku. Dane wpisane na podstawie publicznych kart katalogowych i instrukcji producentów, oznaczone jako wygenerowane i niezweryfikowane: przed użyciem w dokumentacji wykonawczej porównaj porty z egzemplarzem lub aktualnym dokumentem. Nie jest to oficjalna biblioteka żadnego producenta.",
+  "devices": [
+    {
+      "key": "smt1500rmi2uc",
+      "manufacturer": "APC",
+      "model": "Smart-UPS SMT1500RMI2UC",
+      "category": "zasilanie",
+      "tags": [
+        "ups",
+        "rack"
+      ],
+      "description": "Zasilacz awaryjny 1500 VA / 1000 W do racka 2U: wejście IEC C14, cztery gniazda C13, USB i port SmartConnect do monitorowania.",
+      "dimensionsMm": {
+        "width": 432,
+        "depth": 477,
+        "height": 86
+      },
+      "weightKg": 26.1,
+      "rackUnits": {
+        "heightU": 2,
+        "widthFraction": 1
+      },
+      "ports": [
+        {
+          "key": "ac-in",
+          "label": "AC IN",
+          "connector": "std/iec-c14",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "electrical": {
+            "voltageMinV": 151,
+            "voltageMaxV": 302
+          }
+        },
+        {
+          "key": "out-1",
+          "label": "OUTLET 1",
+          "connector": "std/iec-c13",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "out",
+          "group": "Wyjścia",
+          "electrical": {
+            "voltageMinV": 230,
+            "voltageMaxV": 230
+          }
+        },
+        {
+          "key": "out-2",
+          "label": "OUTLET 2",
+          "connector": "std/iec-c13",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "out",
+          "group": "Wyjścia",
+          "electrical": {
+            "voltageMinV": 230,
+            "voltageMaxV": 230
+          }
+        },
+        {
+          "key": "out-3",
+          "label": "OUTLET 3",
+          "connector": "std/iec-c13",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "out",
+          "group": "Wyjścia",
+          "electrical": {
+            "voltageMinV": 230,
+            "voltageMaxV": 230
+          }
+        },
+        {
+          "key": "out-4",
+          "label": "OUTLET 4",
+          "connector": "std/iec-c13",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "out",
+          "group": "Wyjścia",
+          "electrical": {
+            "voltageMinV": 230,
+            "voltageMaxV": 230
+          }
+        },
+        {
+          "key": "usb",
+          "label": "USB",
+          "connector": "std/usb-b",
+          "signals": [
+            "std/usb"
+          ],
+          "direction": "io",
+          "note": "Typ gniazda do sprawdzenia"
+        },
+        {
+          "key": "smartconnect",
+          "label": "SMARTCONNECT",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "APC SMT1500RMI2UC — karta katalogowa",
+        "url": "https://www.apc.com/shop/au/en/products/APC-Smart-UPS-1500VA-LCD-RM-2U-230V-with-SmartConnect/P-SMT1500RMI2UC",
+        "note": "Port szeregowy i gniazdo karty sieciowej (SmartSlot) pominięte do czasu sprawdzenia",
+        "generated": true
+      }
+    }
+  ]
+}

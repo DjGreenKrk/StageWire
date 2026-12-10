@@ -2,7 +2,7 @@
   "format": "stagewire-pack/1",
   "id": "stagewire-registries",
   "name": "Standardowe złącza, sygnały i kable",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "StageWire",
   "license": "własne (projekt StageWire)",
   "description": "Wspólny słownik złączy, sygnałów i typów kabli dla pakietów urządzeń. Nazwy standardów i złączy są pojęciami technicznymi, nie treścią cudzej bazy danych.",
@@ -492,6 +492,119 @@
         "std/dmx",
         "std/ctrl-0-10v",
         "std/relay"
+      ]
+    },
+    "std/toslink": {
+      "kind": "connector",
+      "name": "TOSLINK (optyczne)"
+    },
+    "std/usb-mini-b": {
+      "kind": "connector",
+      "name": "USB Mini-B"
+    },
+    "std/mini-din-8": {
+      "kind": "connector",
+      "name": "Mini-DIN 8-pin"
+    },
+    "std/aes50": {
+      "kind": "signal",
+      "name": "AES50",
+      "domain": "audio",
+      "color": "#c8642a",
+      "prefix": "A"
+    },
+    "std/ultranet": {
+      "kind": "signal",
+      "name": "ULTRANET",
+      "domain": "audio",
+      "color": "#a85a3a",
+      "prefix": "A"
+    },
+    "std/adat": {
+      "kind": "signal",
+      "name": "ADAT (optyczne)",
+      "domain": "audio",
+      "color": "#c0703a",
+      "prefix": "A"
+    },
+    "std/rf": {
+      "kind": "signal",
+      "name": "RF (antena)",
+      "domain": "audio",
+      "color": "#6f7f8f",
+      "prefix": "R"
+    },
+    "std/video-reference": {
+      "kind": "signal",
+      "name": "Synchronizacja wideo (black burst / tri-level)",
+      "domain": "sync",
+      "color": "#319a99",
+      "prefix": "S"
+    },
+    "std/cable-cat5e-stp": {
+      "kind": "cable",
+      "name": "Kabel Cat5e STP (AES50 / ULTRANET)",
+      "endPairs": [
+        [
+          "std/rj45",
+          "std/rj45"
+        ]
+      ],
+      "carriesSignals": [
+        "std/aes50",
+        "std/ultranet"
+      ]
+    },
+    "std/cable-rf-bnc": {
+      "kind": "cable",
+      "name": "Kabel antenowy BNC 50 Ω",
+      "endPairs": [
+        [
+          "std/bnc-50",
+          "std/bnc-50"
+        ]
+      ],
+      "carriesSignals": [
+        "std/rf"
+      ]
+    },
+    "std/cable-toslink": {
+      "kind": "cable",
+      "name": "Kabel optyczny TOSLINK",
+      "endPairs": [
+        [
+          "std/toslink",
+          "std/toslink"
+        ]
+      ],
+      "carriesSignals": [
+        "std/adat"
+      ]
+    },
+    "std/cable-aes3": {
+      "kind": "cable",
+      "name": "Kabel AES/EBU 110 Ω (XLR)",
+      "endPairs": [
+        [
+          "std/xlr-3",
+          "std/xlr-3"
+        ]
+      ],
+      "carriesSignals": [
+        "std/aes3"
+      ]
+    },
+    "std/cable-video-reference": {
+      "kind": "cable",
+      "name": "Koncentryk BNC 75 Ω (synchronizacja)",
+      "endPairs": [
+        [
+          "std/bnc-75",
+          "std/bnc-75"
+        ]
+      ],
+      "carriesSignals": [
+        "std/video-reference"
       ]
     }
   },

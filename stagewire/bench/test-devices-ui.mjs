@@ -50,7 +50,7 @@ await page.click('#dialog button[data-id="ok"]'); await page.click('#d-cancel');
 // okno biblioteki
 await page.click('#b-library'); await page.waitForSelector('#libdialog');
 const rows = await page.$$eval('#libdialog tbody tr', (r) => r.map((x) => x.textContent));
-check('okno biblioteki pokazuje pakiety wbudowane (ogólne 14, rejestry, Blackmagic 8)', rows.length === 3 && rows[0].includes('Urządzenia ogólne') && rows[0].includes('14') && rows[0].includes('wbudowany') && rows[1].includes('złącza') && rows[2].includes('Blackmagic') && rows[2].includes('8'), rows);
+check('okno biblioteki pokazuje pakiety wbudowane (ogólne 14, rejestry, Blackmagic 8, pięć pakietów StageWire)', rows.length === 8 && rows.slice(3).every((r) => r.includes('StageWire —') && r.includes('wbudowany')) && rows[0].includes('Urządzenia ogólne') && rows[0].includes('14') && rows[0].includes('wbudowany') && rows[1].includes('złącza') && rows[2].includes('Blackmagic') && rows[2].includes('8'), rows);
 await page.click('#l-export');
 check('eksport: zmienione urządzenie projektu (rewizja 2) jest na liście do wyboru', (await page.$$('#libdialog .e-def')).length === 1, (await page.$$('#libdialog .e-def')).length);
 await browser.close(); await server.close();
