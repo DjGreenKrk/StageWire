@@ -46,6 +46,7 @@ import type { Issue } from '../src/types.ts';
 import { planConnection, bestPort, usageOf, portKey, type Plan, type Usage } from '../src/editor/connect.ts';
 import { openBulkPatch } from './bulkPatchUi.ts';
 import { openTrace } from './traceUi.ts';
+import { openPatchPanel } from './patchPanelUi.ts';
 import type { Trace } from '../src/signalTrace.ts';
 import { openReplaceDevice } from './replaceDeviceUi.ts';
 import type { PortRef } from '../src/types.ts';
@@ -664,6 +665,8 @@ setTitle();
   const openBuilder = () => openDeviceBuilder({ library: library as any, say, addToProject: (key, model) => addCatalog(key, model) });
   const openElBuilder = () => openElectricalBuilder({ library: library as any, say, addToProject: (key, model) => addCatalog(key, model) });
   document.getElementById('b-newel')!.onclick = openElBuilder; document.getElementById('b-newel2')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openElBuilder(); };
+  const openPanel = () => openPatchPanel({ library: library as any, say, addToProject: (key, model) => addCatalog(key, model), fonts: pdfFonts, saveFile: saveExport });
+  document.getElementById('b-newpp')!.onclick = openPanel;
   document.getElementById('b-newdev')!.onclick = openBuilder; document.getElementById('b-newdev2')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openBuilder(); };
   // upuszczenie pozycji z katalogu na schemat blokowy albo na plan sali: nowa instancja w miejscu upuszczenia
   { const stage = document.getElementById('stage')!;
@@ -996,6 +999,15 @@ function openDefEditor(defId: string) {
 (window as any).__editor.toScreen = toScreen;
 (window as any).__editor.revisionOf = (id: string) => store.state.equipment[id]?.definitionRevision;
 
+/** Zapis eksportu przez okno zapisu (tylko w aplikacji); zwraca nazwę pliku albo undefined. */
+async function saveExport(bytes: Uint8Array, base: string, ext: string): Promise<string | undefined> {
+  if (!inTauri) { say('Eksport działa w aplikacji'); return undefined; }
+  const target = await saveDialog({ filters: [{ name: ext.toUpperCase(), extensions: [ext] }], defaultPath: exportName(store.state.name, base, undefined, ext) });
+  if (!target) return undefined; rememberDir(target);
+  const path = new RegExp(`\\.${ext}$`, 'i').test(target) ? target : `${target}.${ext}`;
+  await invoke('save_autosave', { path, data: Array.from(bytes) });
+  return nameOf(path);
+}
 const pdfFonts = async () => { const get = async (u: string) => new Uint8Array(await (await fetch(u)).arrayBuffer()); return { latin: await get(latinFontUrl), latinExt: await get(latinExtFontUrl) }; };
 const buildCableListPdf = async () => cableListPdf(store.state, { fonts: await pdfFonts(), projectName: store.state.name ?? 'Projekt', date: new Date().toISOString().slice(0, 10) });
 (window as any).__editor.cableListPdf = buildCableListPdf;
