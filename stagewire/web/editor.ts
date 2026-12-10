@@ -45,6 +45,7 @@ import { validate } from '../src/validation.ts';
 import type { Issue } from '../src/types.ts';
 import { planConnection, bestPort, usageOf, portKey, type Plan, type Usage } from '../src/editor/connect.ts';
 import { openBulkPatch } from './bulkPatchUi.ts';
+import { openReplaceDevice } from './replaceDeviceUi.ts';
 import type { PortRef } from '../src/types.ts';
 import { CanvasBackend } from './canvasBackend.ts';
 import type { Camera } from './types.ts';
@@ -736,6 +737,7 @@ function renderProps() {
     <button id="p-edit">Edytuj definicję…</button>
     ${outdated ? `<button id="p-upg">Zaktualizuj do rewizji ${def.latestRevision}</button>` : ''}
     <button id="p-bulk">Połącz zakres portów…</button>
+    <button id="p-repl">Zamień urządzenie…</button>
     ${roomField(id)}<button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
   bindRoomField(el, id);
   const nm = el.querySelector('#p-name') as HTMLInputElement;
@@ -749,6 +751,7 @@ function renderProps() {
   el.querySelector('#p-upg')?.addEventListener('click', () => void upgradeOne(id));
   el.querySelector('#p-del')!.addEventListener('click', () => void removeSelected(id));
   el.querySelector('#p-bulk')!.addEventListener('click', () => bulkPatch(id));
+  el.querySelector('#p-repl')!.addEventListener('click', () => openReplaceDevice({ store, say, applied: () => { rebuild(); revalidate(); draw(); renderProps(); } }, id));
 }
 /** Bulk Patch (jedna transakcja = jeden krok cofania); po zatwierdzeniu pełna przebudowa schematu. */
 function bulkPatch(fromId?: string, toId?: string) {
