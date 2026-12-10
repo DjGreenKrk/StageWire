@@ -44,6 +44,7 @@ import { plan as planCmd } from '../src/plan.ts';
 import { validate } from '../src/validation.ts';
 import type { Issue } from '../src/types.ts';
 import { planConnection, bestPort, usageOf, portKey, type Plan, type Usage } from '../src/editor/connect.ts';
+import { openBulkPatch } from './bulkPatchUi.ts';
 import type { PortRef } from '../src/types.ts';
 import { CanvasBackend } from './canvasBackend.ts';
 import type { Camera } from './types.ts';
@@ -688,11 +689,14 @@ function bindRoomField(el: HTMLElement, id: string) {
 /** Panel przy zaznaczeniu wielu bloków: liczba i „Przenieś do sali”. */
 function renderMultiProps(el: HTMLElement) {
   const ids = [...selectedNodes].filter((id) => store.state.equipment[id] || store.state.cabinets?.[id]), free = ids.filter((id) => !lockedReason(store, id));
+  const devs = ids.filter((id) => store.state.equipment[id]);
   el.style.display = 'block';
   el.innerHTML = `<h3>Zaznaczenie</h3><div class="meta">Zaznaczono ${ids.length} bloków. Esc czyści zaznaczenie.</div>
     <label>Sala<select id="m-room"${free.length ? '' : ' disabled'}>${roomOptions(store)}</select></label>
     ${free.length < ids.length ? `<div class="meta">${ids.length - free.length} z nich stoi na planie albo w szafie lub racku: tych nie przeniesiesz tutaj.</div>` : ''}
-    <button id="m-move"${free.length ? '' : ' disabled'}>Przenieś do sali</button>`;
+    <button id="m-move"${free.length ? '' : ' disabled'}>Przenieś do sali</button>
+    ${devs.length >= 2 ? '<button id="m-bulk">Połącz zakres portów…</button>' : ''}`;
+  el.querySelector('#m-bulk')?.addEventListener('click', () => bulkPatch(devs[0], devs[1]));
   el.querySelector('#m-move')!.addEventListener('click', () => {
     const sid = (el.querySelector('#m-room') as HTMLSelectElement).value || null;
     try { store.dispatch(sid ? 'Przenieś do sali' : 'Usuń przypisanie do sali', moveToRoom(free, sid, sid && roomFramesOn(store.state) ? placeBesideRoom(store.state, view, free, sid) : {})); rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); say(`Przeniesiono ${free.length} bloków`); }
@@ -724,6 +728,7 @@ function renderProps() {
     <div class="meta">${rev.model} · rewizja ${inst.definitionRevision}${outdated ? ` <b class="warn">(najnowsza: ${def.latestRevision})</b>` : ''}</div>
     <button id="p-edit">Edytuj definicję…</button>
     ${outdated ? `<button id="p-upg">Zaktualizuj do rewizji ${def.latestRevision}</button>` : ''}
+    <button id="p-bulk">Połącz zakres portów…</button>
     ${roomField(id)}<button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
   bindRoomField(el, id);
   const nm = el.querySelector('#p-name') as HTMLInputElement;
@@ -736,6 +741,11 @@ function renderProps() {
   el.querySelector('#p-edit')!.addEventListener('click', () => openDefEditor(inst.definitionId));
   el.querySelector('#p-upg')?.addEventListener('click', () => void upgradeOne(id));
   el.querySelector('#p-del')!.addEventListener('click', () => void removeSelected(id));
+  el.querySelector('#p-bulk')!.addEventListener('click', () => bulkPatch(id));
+}
+/** Bulk Patch (jedna transakcja = jeden krok cofania); po zatwierdzeniu pełna przebudowa schematu. */
+function bulkPatch(fromId?: string, toId?: string) {
+  openBulkPatch({ store, say, applied: () => { rebuild(); revalidate(); draw(); } }, fromId, toId);
 }
 
 /** Opcje listy typów kabla: najpierw pasujące do obu złączy portów, potem pozostałe. */
