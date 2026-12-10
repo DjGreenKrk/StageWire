@@ -96,7 +96,7 @@ IFC/BIM (np. most do BIMCraft), MVR/GDTF, widok 3D, współpraca zespołowa i se
 | Próg wejścia | niski | wysoki | średni | Niski (cel) |
 | Racki | brak widoku | tak | tak | Model w MVP, elewacja później |
 
-Kolumna Patchify opiera się na publicznych materiałach producenta (stan 2026-12-09, issue #3), bez praktycznego testu. „Brak danych” nie oznacza braku funkcji. Funkcje, ceny i limity wymagają ponownego sprawdzenia przed użyciem w materiałach zewnętrznych.
+Kolumna Patchify opiera się na publicznych materiałach producenta (stan 2026-12-09, issue #3; źródła: <https://patchify.app/>, <https://patchify.app/changelog>, <https://patchify.app/tools>), bez praktycznego testu. „Brak danych” nie oznacza braku funkcji. Funkcje, ceny i limity wymagają ponownego sprawdzenia przed użyciem w materiałach zewnętrznych.
 
 ## 8. Wskaźniki sukcesu (hipotezy do kalibracji)
 

@@ -126,7 +126,7 @@ Format: **Kontekst → Decyzja → Alternatywy → Konsekwencje → Dowody → W
 
 
 ## ADR-019 — Licencja kodu ⚑
-**Kontekst.** Wymagania: darmowy, open source, z licencją „dobraną świadomie"; możliwy przyszły self-hosting i integracje (np. BIMCraft jest na Apache-2.0).
+**Kontekst.** Wymagania (stan z 2026-10, zapis historyczny; obowiązuje ADR-032 — licencja source-available, nie open source): darmowy, open source, z licencją „dobraną świadomie"; możliwy przyszły self-hosting i integracje (np. BIMCraft jest na Apache-2.0).
 **Opcje.**
 
 | Licencja | Zalety | Wady |
