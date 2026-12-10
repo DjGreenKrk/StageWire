@@ -6,6 +6,7 @@ Wszystkie istotne zmiany StageWire są dokumentowane w tym pliku. Format wzorowa
 
 ### Dodano
 
+- Signal Trace: tor sygnału od wybranego portu przez kable, patch panele, multicore i stageboxy (połączenia wewnętrzne definicji), z rozgałęzieniami, routingiem warunkowym (`switched`), loop-through, wykrywaniem cykli i przerw; urządzenie bez połączeń wewnętrznych kończy tor stanem „dalszy tor nieznany” (opcja: prowadź dalej jako założenie/konwersja); suma długości kabli z liczbą odcinków bez długości; podświetlenie na schemacie i planie (Esc wyłącza); `cli trace`,
 - etykiety kabli do druku: dwie etykiety na kabel (koniec A i B) z numerem, oboma końcami (urządzenie, port, sala), typem, sygnałem i długością; PDF na arkusze A4 (24 × 70 × 37 mm, 14 × 99,1 × 38,1 mm) i CSV dla drukarek etykiet; zakres: cały projekt albo zaznaczone bloki; kable bez numeru zgłaszane z „Ponumeruj brakujące”; także `cli report labels` (#6),
 - Bulk Patch: łączenie zakresu portów jednego urządzenia z zakresem portów drugiego (mapowanie 1:1 z przesunięciem numeracji), podgląd par z konfliktami (zajęte porty, niezgodny sygnał, złącze lub kierunek, koniec zakresu), zajęte porty nigdy nie są nadpisywane; cała operacja to jeden krok cofania (#5),
 - piętra i sale bez obrysu, przypisanie urządzeń, racków i szaf do sali bez stawiania na planie, jedna lokalizacja obiektu i ostrzeżenie V-053; format projektu 1.1.0-draft z migracją (ADR-067),

@@ -58,6 +58,8 @@ export function createPlan(ctx: PlanCtx) {
   let drawing: { pts: number[][]; cur?: number[] } | undefined; // rysowana trasa kablowa
   let shapeDraw: { pts: number[][]; cur?: number[]; name: string; h: number | null; forNew: boolean } | undefined; // rysowany obrys sali
   let selRoute: string | undefined;
+  /** Podświetlony tor Signal Trace: urządzenia i pary urządzeń połączone odcinkami toru. */
+  let trace: { instances: string[]; pairs: [string, string][] } | undefined;
   // edycja wierzchołków zaznaczonej trasy: praca na kopii punktów, zapis jednym poleceniem po puszczeniu
   let rdrag: { pts: number[][]; idx: number; sx: number; sy: number; moved: boolean; inserted: boolean } | undefined;
   let selVertex: { route: string; idx: number } | undefined;
@@ -148,6 +150,16 @@ export function createPlan(ctx: PlanCtx) {
       octx.fillStyle = id === sel || id === selRack ? C.green : isRack(id) ? (id.startsWith('cab_') ? '#FF8A65' : id.startsWith('sob_') ? '#B0B0C0' : C.warn) : C.text; octx.fillText(name, cx - tw / 2, ly);
     }
     if (hidden) { octx.fillStyle = C.text2; octx.fillText(`Ukryte etykiety: ${hidden} (przybliż widok)`, W - 270 - 8, H - 8); }
+  }
+
+  /** Tor Signal Trace na planie: linie proste między urządzeniami toru (nie trasa kabla) i obwódki urządzeń w aktywnej sali. */
+  function drawTrace() {
+    if (!trace) return;
+    const act = spaceId(), at = (id: string) => { const pl = placementOf(id); return pl && pl.spaceId === act ? toScreen(pl.position.x, pl.position.y) : undefined; };
+    octx.strokeStyle = '#FF4081'; octx.lineWidth = 3; octx.setLineDash([10, 6]);
+    for (const [a, b] of trace.pairs) { const pa = at(a), pb = at(b); if (!pa || !pb) continue; octx.beginPath(); octx.moveTo(pa[0], pa[1]); octx.lineTo(pb[0], pb[1]); octx.stroke(); }
+    octx.setLineDash([]);
+    for (const id of trace.instances) { const p0 = at(id); if (!p0) continue; octx.beginPath(); octx.arc(p0[0], p0[1], 10, 0, 6.2832); octx.stroke(); }
   }
 
   /** Rysowany właśnie obrys sali (także gdy sali jeszcze nie ma). */
@@ -262,7 +274,7 @@ export function createPlan(ctx: PlanCtx) {
       const last = drawing.pts.at(-1);
       if (last && drawing.cur) { const len = Math.hypot(drawing.cur[0] - last[0], drawing.cur[1] - last[1]), [x, y] = toScreen(drawing.cur[0], drawing.cur[1]); octx.fillStyle = C.text; octx.fillText(`${fmtM(len)} m · z ${fmtM(drawing.cur[2])} m`, x + 10, y - 8); }
     }
-    drawShapeDraft(); drawPickOverlay();
+    drawShapeDraft(); drawPickOverlay(); drawTrace();
     // zaznaczenie
     const sel = selRack ?? ctx.selected(), pl = sel ? placementOf(sel) : undefined;
     if (sel && pl) {
@@ -762,6 +774,8 @@ export function createPlan(ctx: PlanCtx) {
   };
 
   return {
+    /** Podświetlenie toru Signal Trace (undefined = wyłącz). */
+    setTrace(t: { instances: string[]; pairs: [string, string][] } | undefined) { trace = t; if (active) draw(); },
     resize(w: number, h: number) { W = w; H = h; backend.resize(w, h); ov.width = w; ov.height = h; if (active) draw(); },
     get active() { return active; },
     spaceId,

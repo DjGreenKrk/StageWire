@@ -6,6 +6,7 @@ import { validate } from './validation.ts';
 import { cableList, patchList, toCsv } from './reports.ts';
 import { cableLabels, cableLabelsCsv } from './cableLabels.ts';
 import { cableLabelsPdf } from './cableLabelsPdf.ts';
+import { traceSignal, traceText, hopName, fmtLen, END_LABEL } from './signalTrace.ts';
 import { readdirSync, statSync, existsSync } from 'node:fs';
 import { validatePack, sourceTrust, TRUST_LABEL, PACK_FORMAT, type Pack } from './pack.ts';
 import { starterRegistries, installPack } from './catalog/index.ts';
@@ -56,6 +57,18 @@ if (cmd === 'validate' && file) {
     process.stdout.write(cableLabelsCsv(set));
     if (set.unnumbered) console.error(`Uwaga: ${set.unnumbered} kabli bez numeru pominięto.`);
   }
+} else if (cmd === 'trace' && args[0] && args[1] && args[2]) {
+  // Signal Trace: cli trace <plik> <urządzenie> <port> [--active]; urządzenie i port po identyfikatorze albo nazwie/etykiecie
+  const p = load(args[0]);
+  const iid = p.equipment[args[1]] ? args[1] : Object.keys(p.equipment).find((id) => p.equipment[id].name === args[1]);
+  if (!iid) { console.error(`Nie ma urządzenia: ${args[1]}`); process.exit(1); }
+  const inst = p.equipment[iid], ports = p.definitions[inst.definitionId].revisions[String(inst.definitionRevision)].ports;
+  const pid = ports[args[2]] ? args[2] : Object.keys(ports).find((id) => ports[id].label === args[2]);
+  if (!pid) { console.error(`Urządzenie ${inst.name} nie ma portu: ${args[2]}`); process.exit(1); }
+  const t = traceSignal(p, { instanceId: iid, portId: pid }, { throughActive: args.includes('--active') });
+  console.log(traceText(p, t).join('\n'));
+  console.log('\nKońce toru:');
+  for (const e of t.ends) console.log(`  ${hopName(p, t.hops[e.hop].ref)}: ${END_LABEL[e.kind]}${e.uncertain ? ' (tor niepewny)' : ''}${e.segments ? `, ${fmtLen(e)}` : ''}`);
 } else if (cmd === 'pack' && args[0] && args[1]) {
   const p = load(args[0]);
   writeFileSync(args[1], packProject(p));
@@ -105,6 +118,6 @@ ${files.length} plików, ${devices} urządzeń, ${unverified} niezweryfikowanych
   if (!rep.pack) { console.error(rep.errors.join('\n')); process.exit(1); }
   console.table(rep.pack.devices.map((d) => ({ klucz: d.key, producent: d.manufacturer, model: d.model, kategoria: d.category, porty: d.ports.length, zrodlo: d.source.kind, dane: TRUST_LABEL[sourceTrust(d.source)] })));
 } else {
-  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>');
+  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli trace <plik> <urządzenie> <port> [--active]   (Signal Trace: tor sygnału od portu)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>');
   process.exit(64);
 }
