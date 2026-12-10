@@ -1,4 +1,4 @@
-import type { Id, DefinitionRevision, RegistryEntry } from '../types.ts';
+import type { Id, DefinitionRevision, RegistryEntry, Project } from '../types.ts';
 import { CommandError, type Mutator } from '../store.ts';
 import { newId } from '../ids.ts';
 import { validatePack, deviceToRevision, definitionIdOf, type Pack, type PackDevice, type PackPort, type PackReport } from '../pack.ts';
@@ -146,6 +146,18 @@ export function ensureRegistries(d: { registries: Record<string, any> }, keys: I
  * Wpisów rejestrów i definicji już obecnych w projekcie nie nadpisujemy (użytkownik mógł je zmienić).
  */
 export function addFromCatalog(key: string, name: string, instanceId: Id = newId('eqi')): Mutator {
+  const install = installCatalogDefinition(key);
+  return (d) => {
+    const defId = install(d);
+    d.equipment[instanceId] = { definitionId: defId, definitionRevision: d.definitions[defId].latestRevision, name, supply: 'unknown', portOverrides: {} };
+  };
+}
+
+/**
+ * Definicja z katalogu w projekcie: brakujące wpisy rejestrów i definicja, jeśli jeszcze jej nie ma (istniejącej nie nadpisujemy).
+ * Zwraca ID definicji. Wspólne dla dodawania urządzenia i zamiany modelu (Replace Device).
+ */
+export function installCatalogDefinition(key: string): (d: Project) => Id {
   const e = findEntry(key);
   if (!e) throw new CommandError(`Brak wpisu katalogu ${key}`);
   return (d) => {
@@ -156,8 +168,16 @@ export function addFromCatalog(key: string, name: string, instanceId: Id = newId
     const exKey = existing && (existing.revisions[String(existing.latestRevision)] as any)?.key;
     if (exKey && exKey !== rev.key) throw new CommandError(`Identyfikator definicji ${defId} jest już użyty w projekcie przez inne urządzenie (${exKey})`);
     if (!existing) d.definitions[defId] = { latestRevision: 1, revisions: { '1': rev } };
-    d.equipment[instanceId] = { definitionId: defId, definitionRevision: d.definitions[defId].latestRevision, name, supply: 'unknown', portOverrides: {} };
+    return defId;
   };
+}
+
+/** Model z katalogu jako cel zamiany: definicja z projektu, jeśli już jest, w przeciwnym razie rewizja z pakietu (rewizja 1). */
+export function catalogTarget(p: Project, key: string): { defId: Id; revision: number; rev: DefinitionRevision } | undefined {
+  const e = findEntry(key); if (!e) return undefined;
+  const defId = definitionIdOf(e.packId, e.devKey), ex = p.definitions[defId];
+  if (ex) return { defId, revision: ex.latestRevision, rev: ex.revisions[String(ex.latestRevision)] };
+  return { defId, revision: 1, rev: revisionOf(e) };
 }
 
 /** Nazwa instancji unikalna w projekcie (V-012): „Model 1”, „Model 2”… */
