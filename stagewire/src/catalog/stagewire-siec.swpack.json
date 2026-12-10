@@ -1,0 +1,379 @@
+{
+  "format": "stagewire-pack/1",
+  "id": "stagewire-siec",
+  "name": "StageWire — sieć",
+  "version": "1.0.0",
+  "author": "StageWire",
+  "license": "własne (projekt StageWire); fakty techniczne z dokumentacji producentów, opisy własne",
+  "description": "Switche AV i punkty dostępowe. Dane wpisane na podstawie publicznych kart katalogowych i instrukcji producentów, oznaczone jako wygenerowane i niezweryfikowane: przed użyciem w dokumentacji wykonawczej porównaj porty z egzemplarzem lub aktualnym dokumentem. Nie jest to oficjalna biblioteka żadnego producenta.",
+  "devices": [
+    {
+      "key": "gsm4212p",
+      "manufacturer": "NETGEAR",
+      "model": "M4250-10G2F-PoE+ (GSM4212P)",
+      "category": "sieć / switche",
+      "tags": [
+        "poe",
+        "av",
+        "zarządzalny",
+        "sfp"
+      ],
+      "description": "Zarządzalny switch AV: 8 portów 1G PoE+ (budżet 125 W, do 30 W na port), 2 porty 1G bez PoE i 2 gniazda SFP. Port konsoli RJ45 i USB-C.",
+      "dimensionsMm": {
+        "width": 440,
+        "depth": 200,
+        "height": 43.2
+      },
+      "weightKg": 2.85,
+      "rackUnits": {
+        "heightU": 1,
+        "widthFraction": 1
+      },
+      "ports": [
+        {
+          "key": "port-1",
+          "label": "1",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/poe"
+          ],
+          "direction": "io",
+          "group": "PoE+"
+        },
+        {
+          "key": "port-2",
+          "label": "2",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/poe"
+          ],
+          "direction": "io",
+          "group": "PoE+"
+        },
+        {
+          "key": "port-3",
+          "label": "3",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/poe"
+          ],
+          "direction": "io",
+          "group": "PoE+"
+        },
+        {
+          "key": "port-4",
+          "label": "4",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/poe"
+          ],
+          "direction": "io",
+          "group": "PoE+"
+        },
+        {
+          "key": "port-5",
+          "label": "5",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/poe"
+          ],
+          "direction": "io",
+          "group": "PoE+"
+        },
+        {
+          "key": "port-6",
+          "label": "6",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/poe"
+          ],
+          "direction": "io",
+          "group": "PoE+"
+        },
+        {
+          "key": "port-7",
+          "label": "7",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/poe"
+          ],
+          "direction": "io",
+          "group": "PoE+"
+        },
+        {
+          "key": "port-8",
+          "label": "8",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/poe"
+          ],
+          "direction": "io",
+          "group": "PoE+"
+        },
+        {
+          "key": "port-9",
+          "label": "9",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "port-10",
+          "label": "10",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "sfp-11",
+          "label": "SFP 11",
+          "connector": "std/sfp",
+          "signals": [
+            "std/ethernet",
+            "std/fiber"
+          ],
+          "direction": "io",
+          "group": "Uplink"
+        },
+        {
+          "key": "sfp-12",
+          "label": "SFP 12",
+          "connector": "std/sfp",
+          "signals": [
+            "std/ethernet",
+            "std/fiber"
+          ],
+          "direction": "io",
+          "group": "Uplink"
+        },
+        {
+          "key": "console",
+          "label": "CONSOLE",
+          "connector": "std/rj45",
+          "signals": [
+            "std/rs232"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "console-usb",
+          "label": "CONSOLE USB",
+          "connector": "std/usb-c",
+          "signals": [
+            "std/usb"
+          ],
+          "direction": "in"
+        },
+        {
+          "key": "ac-in",
+          "label": "AC IN",
+          "connector": "std/iec-c14",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "electrical": {
+            "voltageMinV": 100,
+            "voltageMaxV": 240
+          },
+          "note": "Typ gniazda zasilania do sprawdzenia na egzemplarzu"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "NETGEAR GSM4212P — strona produktu i specyfikacja",
+        "url": "https://www.netgear.com/business/wired/switches/fully-managed/gsm4212p/",
+        "note": "Numeracja portów 9–12 do sprawdzenia na obudowie",
+        "generated": true
+      }
+    },
+    {
+      "key": "gigacore-10i",
+      "manufacturer": "Luminex",
+      "model": "GigaCore 10i (LU0100089-10G)",
+      "category": "sieć / switche",
+      "tags": [
+        "av",
+        "zarządzalny",
+        "sfp+"
+      ],
+      "description": "Switch AV pół szerokości racka: 8 portów 1G RJ45 i 2 gniazda SFP+ 10G. Wariant bez PoE (istnieje osobny wariant PoE++).",
+      "dimensionsMm": {
+        "width": 220,
+        "depth": 296.4,
+        "height": 43.2
+      },
+      "rackUnits": {
+        "heightU": 1,
+        "widthFraction": 0.5
+      },
+      "ports": [
+        {
+          "key": "port-1",
+          "label": "1",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "port-2",
+          "label": "2",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "port-3",
+          "label": "3",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "port-4",
+          "label": "4",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "port-5",
+          "label": "5",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "port-6",
+          "label": "6",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "port-7",
+          "label": "7",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "port-8",
+          "label": "8",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet"
+          ],
+          "direction": "io"
+        },
+        {
+          "key": "sfp-9",
+          "label": "SFP+ 9",
+          "connector": "std/sfp",
+          "signals": [
+            "std/ethernet",
+            "std/fiber"
+          ],
+          "direction": "io",
+          "group": "Uplink"
+        },
+        {
+          "key": "sfp-10",
+          "label": "SFP+ 10",
+          "connector": "std/sfp",
+          "signals": [
+            "std/ethernet",
+            "std/fiber"
+          ],
+          "direction": "io",
+          "group": "Uplink"
+        },
+        {
+          "key": "ac-in",
+          "label": "AC IN",
+          "connector": "std/iec-c14",
+          "signals": [
+            "std/power-ac"
+          ],
+          "direction": "in",
+          "group": "Zasilanie",
+          "electrical": {
+            "voltageMinV": 100,
+            "voltageMaxV": 240
+          }
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Luminex GigaCore 10i — product specification sheet v1.0.1",
+        "url": "https://www.luminex.be/wp-content/uploads/2024/02/Product-specification-sheet-GigaCore-10i-v1.0.1.pdf",
+        "generated": true
+      }
+    },
+    {
+      "key": "u6-plus",
+      "manufacturer": "Ubiquiti",
+      "model": "UniFi U6+",
+      "category": "sieć / routery i AP",
+      "tags": [
+        "wifi 6",
+        "ap",
+        "poe"
+      ],
+      "description": "Punkt dostępowy Wi-Fi 6 z jednym portem 1G zasilanym przez PoE.",
+      "dimensionsMm": {
+        "width": 160,
+        "depth": 160,
+        "height": 33
+      },
+      "weightKg": 0.338,
+      "powerMaxW": 9,
+      "ports": [
+        {
+          "key": "lan",
+          "label": "LAN",
+          "connector": "std/rj45",
+          "signals": [
+            "std/ethernet",
+            "std/poe"
+          ],
+          "direction": "io",
+          "note": "Zasilanie PoE (44–57 V)"
+        }
+      ],
+      "source": {
+        "kind": "datasheet",
+        "ref": "Ubiquiti U6+ — tech specs",
+        "url": "https://techspecs.ui.com/unifi/wifi/u6-plus",
+        "generated": true
+      }
+    }
+  ]
+}

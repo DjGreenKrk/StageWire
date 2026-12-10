@@ -1,6 +1,7 @@
 // Filtrowanie biblioteki urządzeń: wyszukiwarka tekstowa i filtry fasetowe z licznikami
 // (kategoria, producent, wejścia, wyjścia, wiarygodność danych, pakiet). Wewnątrz jednego filtra wartości łączą się przez LUB, między filtrami przez I.
 import type { CatalogEntry } from './catalog/index.ts';
+import { MY_PACK_ID } from './deviceBuild.ts';
 import { sourceTrust, TRUST_LABEL } from './pack.ts';
 
 export type FacetId = 'category' | 'manufacturer' | 'inputs' | 'outputs' | 'trust' | 'pack';
@@ -53,7 +54,8 @@ export function buildFacets(entries: CatalogEntry[], query: string, sel: Selecti
     for (const e of pool) for (const v of facetValues(e)[id]) counts.set(v, (counts.get(v) ?? 0) + 1);
     for (const v of sel[id] ?? []) if (!counts.has(v)) counts.set(v, 0);
     const values = [...counts].map(([value, count]) => ({ value, label: labelOf(id, value, names, packNames), count, selected: !!sel[id]?.includes(value) }))
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'pl'));
+      // własny pakiet użytkownika zawsze na górze listy pakietów (przy wielu pakietach wbudowanych nie chowa się pod „Pokaż więcej”)
+      .sort((a, b) => (id === 'pack' ? Number(b.value === MY_PACK_ID) - Number(a.value === MY_PACK_ID) : 0) || b.count - a.count || a.label.localeCompare(b.label, 'pl'));
     return { id, label: FACET_LABEL[id], values };
   }).filter((f) => f.values.length > 0);
 }
