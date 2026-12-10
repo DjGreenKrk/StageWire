@@ -45,14 +45,14 @@ Szczegóły: [docs/mvp/DEVICE-DB.md](docs/mvp/DEVICE-DB.md). Lista docelowych ka
 
 1. **Sprawdź, czy go nie ma** (przeglądarka biblioteki, skrót G) i do którego pakietu pasuje. Pakiety wbudowane leżą w `stagewire/src/catalog/`: `stagewire-audio`, `stagewire-wideo`, `stagewire-oswietlenie`, `stagewire-siec`, `stagewire-zasilanie`. Urządzenia jednego producenta z własnymi rejestrami mogą mieć osobny pakiet (jak `greencrew-blackmagic-design`).
 2. **Zbierz źródło:** aktualna karta katalogowa lub instrukcja producenta (nazwa, wersja, adres). Nie używaj baz i bibliotek innych programów ani ich plików, nawet jako „podpowiedzi”.
-3. **Opisz urządzenie** w pliku pakietu albo w programie (kreator „+ Nowe urządzenie…”, potem eksport do pliku):
+3. **Opisz urządzenie** w pliku pakietu albo w programie (kreator „+ Nowe urządzenie…”: „Typowe porty” dla kategorii albo „Kopiuj porty z urządzenia” podobnego modelu, potem eksport do pliku):
    - `key` urządzenia i portów stałe na zawsze (z modelu i etykiety portu),
    - każdy port z panelu, z etykietą jak na obudowie i kolejnością od lewej do prawej,
    - złącza i sygnały z kluczy `std/…`; brakujący standard dodaj do `stagewire-registries` (wbudowane) albo jako `user/…` w pakiecie,
    - kategoria ze słownika ([DEVICE-DB §4](docs/mvp/DEVICE-DB.md#4-konwencje-nazw)), wymiary w mm, `rackUnits` dla urządzeń do racka,
    - opis własnymi słowami, do 400 znaków.
 4. **Źródło i wiarygodność:** `source: { kind: "datasheet", ref, url }`. Dane przepisane przez skrypt lub model językowy oznacz `generated: true`. Datę `verified` ustawia tylko człowiek, który porównał wpis z dokumentem lub egzemplarzem. Niepewny port opisz w `note` zamiast zgadywać; nieznanych wymiarów nie wpisuj.
-5. **Wersja pakietu:** poprawka danych podnosi wersję patch (`1.0.1`), nowe urządzenie lub port minor (`1.1.0`). Nie usuwaj i nie zmieniaj kluczy już opublikowanych urządzeń i portów.
+5. **Wersja pakietu i historia zmian:** poprawka danych podnosi wersję patch (`1.0.1`), nowe urządzenie lub port minor (`1.1.0`). Dopisz wpis w `changelog` pakietu i sprawdź numer poleceniem `npm run cli -- packs diff <stary> <nowy>` (stary plik weź z `git show main:ścieżka`). Nie usuwaj i nie zmieniaj kluczy już opublikowanych urządzeń i portów.
 6. **Sprawdź:** `npm test` (test `builtin-packs` waliduje wszystkie pakiety wbudowane: brak błędów, licencja, źródło, kategoria) i `npm run packs:validate` dla pakietów w `packs/`. Ostrzeżenia przejrzyj; „dane niezweryfikowane” jest oczekiwane, dopóki nikt nie sprawdził egzemplarza.
 7. **Nowy pakiet wbudowany** dopisz w `stagewire/src/catalog/index.ts` (import, `BUILTIN_IDS`, `BUILTIN_PACKS`) i w tabeli [LIBRARY-COVERAGE.md](docs/mvp/LIBRARY-COVERAGE.md).
 8. **W PR** podaj źródła i zaznacz, które urządzenia sprawdzono na egzemplarzu.

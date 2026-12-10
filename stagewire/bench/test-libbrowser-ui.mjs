@@ -37,6 +37,9 @@ await page.fill('#bw-q', 'kamera sdi'); await page.click('.bw-r:first-child'); a
 check('karta urządzenia pokazuje porty i dane', (await page.textContent('#bw-detail')).includes('Porty') && (await page.textContent('#bw-detail')).includes('Dane:'));
 const n0 = await nEq(); await page.click('#bw-add'); check('„Dodaj do projektu” dodaje urządzenie', (await nEq()) === n0 + 1);
 await page.screenshot({ path: path.join(out, 'sw-biblioteka-1-przegladarka.png') });
+await page.fill('#bw-q', 'behringer s16'); await page.click('.bw-r:first-child'); await page.waitForSelector('#bw-prov');
+const prov = await page.textContent('#bw-prov');
+check('karta: pochodzenie danych (dokument, adres, stan weryfikacji), pakiet z licencją i zmiany wersji', ['Dokument:', 'Adres: https://', 'Nie sprawdzono', 'licencja:', 'Zmiany w 1.0.0'].every((t) => prov.includes(t)), prov.slice(0, 300));
 
 // 3. kreator
 await page.click('#bw-new'); await page.waitForSelector('#builddialog');
@@ -47,6 +50,14 @@ await page.selectOption('#b-preset', 'sdi-out'); await page.fill('#b-pcount', '1
 check('zestawy portów: 2 × HDMI wejście + 1 × SDI wyjście = 3 wiersze z numeracją', (await page.$$eval('.prow .f-label', (i) => i.map((x) => x.value))).join('|') === 'HDMI IN 1|HDMI IN 2|SDI OUT 1');
 check('podgląd bloku pokazuje porty', (await page.textContent('#b-pv')).includes('HDMI IN 2') && (await page.textContent('#b-pv')).includes('SDI OUT 1'));
 check('kreator: poprawne dane odblokowują zapis', !(await page.isDisabled('#bd-save')));
+await page.fill('#b-copyfrom', 'Shure SM58'); await page.click('#b-copy');
+let labels = await page.$$eval('.prow .f-label', (i) => i.map((x) => x.value));
+check('„Kopiuj porty z urządzenia”: porty SM58 dopisane za istniejącymi', labels.length === 4 && labels[3] === 'XLR OUT', labels);
+check('przycisk szablonu kategorii ukryty dla kategorii spoza słownika szablonów', !(await page.$('#b-tpl')));
+await page.fill('#b-category', 'audio / mikrofony'); await page.waitForSelector('#b-tpl'); await page.click('#b-tpl');
+labels = await page.$$eval('.prow .f-label', (i) => i.map((x) => x.value));
+check('„Typowe porty” kategorii dopisuje zestaw z kontynuacją numeracji', labels.length === 5 && labels[4] === 'XLR OUT 2', labels);
+await page.fill('#b-category', 'Konwertery');
 await page.screenshot({ path: path.join(out, 'sw-biblioteka-2-kreator.png') });
 const n1 = await nEq(); await page.click('#bd-saveadd'); await page.waitForTimeout(300);
 const st = await E(() => ({ eq: Object.values(window.__editor.store.state.equipment).map((e) => e.name), mine: window.__editor.libBrowser && true }));

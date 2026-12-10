@@ -32,11 +32,13 @@ export interface PackDevice {
   internalLinks?: PackLink[]; placementLayer?: 'body' | 'busbar'; phaseOrder?: string[];
   ports: PackPort[]; source: PackSource;
 }
-export interface Pack { format: typeof PACK_FORMAT; id: string; name: string; version: string; author?: string; license: string; description?: string; registries?: Record<string, RegistryEntry>; devices: PackDevice[]; enclosures?: PackEnclosure[] }
+/** Wpis historii zmian pakietu: co się zmieniło w danej wersji (dla ludzi i dla ekranu aktualizacji). */
+export interface PackChange { version: string; date?: string; changes: string[] }
+export interface Pack { format: typeof PACK_FORMAT; id: string; name: string; version: string; author?: string; license: string; description?: string; registries?: Record<string, RegistryEntry>; devices: PackDevice[]; enclosures?: PackEnclosure[]; changelog?: PackChange[] }
 
 export interface PackReport { errors: string[]; warnings: string[]; pack?: Pack }
 
-const TOP_FIELDS = ['$schema', 'format', 'id', 'name', 'version', 'author', 'license', 'description', 'registries', 'devices', 'enclosures'];
+const TOP_FIELDS = ['$schema', 'format', 'id', 'name', 'version', 'author', 'license', 'description', 'registries', 'devices', 'enclosures', 'changelog'];
 const DEV_FIELDS = ['key', 'manufacturer', 'model', 'category', 'tags', 'description', 'kind', 'dimensionsMm', 'weightKg', 'powerW', 'powerMaxW', 'dinModules', 'rackUnits', 'internalLinks', 'placementLayer', 'phaseOrder', 'ports', 'source'];
 const PORT_FIELDS = ['key', 'label', 'connector', 'signals', 'direction', 'capacity', 'side', 'note', 'group', 'electrical', 'terminal'];
 const SRC_FIELDS = ['kind', 'ref', 'url', 'note', 'verified', 'hardwareRevision', 'generated'];
@@ -121,6 +123,21 @@ function validateEnclosures(raw: unknown, err: (m: string) => void, warn: (m: st
   return raw.length > 0;
 }
 
+function validateChangelog(raw: unknown, version: unknown, err: (m: string) => void, warn: (m: string) => void) {
+  if (raw === undefined) return;
+  if (!Array.isArray(raw)) { err('changelog: oczekiwano listy wpisów {version, date, changes}'); return; }
+  const seen = new Set<string>();
+  raw.forEach((c: any, i: number) => {
+    const at = `changelog[${i}]`;
+    if (!c || typeof c !== 'object') { err(`${at}: oczekiwano obiektu`); return; }
+    if (!isStr(c.version) || !VER_RE.test(c.version)) err(`${at}.version: numer w postaci 1.0.0`);
+    else { if (seen.has(c.version)) err(`${at}.version: wersja ${c.version} opisana dwa razy`); seen.add(c.version); }
+    if (c.date !== undefined && (typeof c.date !== 'string' || !DATE_RE.test(c.date))) err(`${at}.date: data RRRR-MM-DD`);
+    if (!Array.isArray(c.changes) || !c.changes.length || c.changes.some((x: unknown) => !isStr(x))) err(`${at}.changes: niepusta lista opisów zmian`);
+  });
+  if (typeof version === 'string' && VER_RE.test(version) && raw.length && !seen.has(version)) warn(`changelog: brak wpisu dla bieżącej wersji ${version} (opisz, co się zmieniło)`);
+}
+
 /**
  * Sprawdza pakiet. `known` to wpisy rejestrów dostępne poza pakietem (np. wbudowane); złącza i sygnały portów muszą być w `registries` pakietu lub w `known`.
  * Zwraca błędy (pakiet nie zostanie wczytany) i ostrzeżenia (pakiet działa, ale dane budzą wątpliwości).
@@ -152,6 +169,7 @@ export function validatePack(raw: unknown, known: Record<string, RegistryEntry> 
   }
   const hasRegs = typeof reg === 'object' && !Array.isArray(reg) && Object.keys(reg).length > 0;
   const encs = validateEnclosures(p.enclosures, err, warn);
+  validateChangelog(p.changelog, p.version, err, warn);
   if (Array.isArray(p.devices) && !p.devices.length && (hasRegs || encs)) { if (errors.length) return { errors, warnings }; return { errors, warnings, pack: p as Pack }; } // pakiet samych rejestrów (wspólne złącza/sygnały dla innych pakietów)
   if (!Array.isArray(p.devices) || !p.devices.length) { err('devices: wymagana niepusta lista urządzeń (albo pakiet samych rejestrów: devices = [] i niepuste registries albo enclosures)'); return { errors, warnings }; }
   const keys = new Set<string>(), defIds = new Set<string>(), missing = new Set<string>();

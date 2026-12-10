@@ -6,7 +6,7 @@ import '../ui/styles.css';
 import { Button, Chip, Dialog, Field, Input, Notice, Panel, Row, Section, Select } from '../ui/index.ts';
 import { starterRegistries, catalogEntries } from '../src/catalog/index.ts';
 import { SOURCE_KINDS, type PackDevice, type PackPort, type SourceKind } from '../src/pack.ts';
-import { buildDevice, checkDevice, expandPreset, presetsAvailable, MY_PACK_ID, type DeviceForm } from '../src/deviceBuild.ts';
+import { buildDevice, checkDevice, expandPreset, presetsAvailable, applyTemplate, copyPorts, templateFor, CATEGORY_DICTIONARY, MY_PACK_ID, type DeviceForm } from '../src/deviceBuild.ts';
 
 type Lib = { saveDevices(d: PackDevice[], onConflict?: () => 'replace' | 'keep-both' | 'skip'): Promise<{ added: string[]; replaced: string[]; skipped: string[]; pack: { devices: PackDevice[] } }> };
 export interface BuilderCtx {
@@ -48,7 +48,12 @@ function Dlg({ c, onClose }: { c: BuilderCtx; onClose(): void }) {
   const conns = useMemo(() => regOptions('connector'), []), sigs = useMemo(() => regOptions('signal'), []);
   const sigName = (k: string) => reg[k]?.name ?? k;
   const manufacturers = useMemo(() => [...new Set(catalogEntries.map((e) => e.manufacturer))].sort(), []);
-  const categories = useMemo(() => [...new Set(catalogEntries.map((e) => e.category))].sort(), []);
+  const categories = useMemo(() => [...new Set([...CATEGORY_DICTIONARY, ...catalogEntries.map((e) => e.category)])].sort((a, b) => a.localeCompare(b, 'pl')), []);
+  // „Kopiuj porty z…”: wpis katalogu wskazany tekstem „Producent Model” (lista podpowiedzi), porty dopisywane za istniejącymi
+  const sources = useMemo(() => catalogEntries.map((e) => ({ label: `${e.manufacturer} ${e.model}`, e })).sort((a, b) => a.label.localeCompare(b.label, 'pl')), []);
+  const [copyFrom, setCopyFrom] = useState('');
+  const copySrc = sources.find((x) => x.label === copyFrom.trim())?.e;
+  const tpl = templateFor(st.category);
   const takenKeys = () => (c.library as { takenKeys?(): string[] }).takenKeys?.() ?? catalogEntries.filter((e) => e.packId === MY_PACK_ID).map((e) => e.devKey);
 
   const form = (): DeviceForm | string => {
@@ -93,7 +98,7 @@ function Dlg({ c, onClose }: { c: BuilderCtx; onClose(): void }) {
       <Button id="bd-cancel" variant="ghost" onClick={onClose}>Anuluj</Button>
       {c.addToProject && <Button id="bd-saveadd" disabled={cur.errors.length > 0} onClick={() => void save(true)}>Zapisz i dodaj do projektu</Button>}
       <Button id="bd-save" variant="primary" disabled={cur.errors.length > 0} onClick={() => void save(false)}>Zapisz w Moich urządzeniach</Button></>}>
-      <datalist id="b-mf">{manufacturers.map((m) => <option key={m} value={m} />)}</datalist><datalist id="b-cat">{categories.map((m) => <option key={m} value={m} />)}</datalist>
+      <datalist id="b-mf">{manufacturers.map((m) => <option key={m} value={m} />)}</datalist><datalist id="b-cat">{categories.map((m) => <option key={m} value={m} />)}</datalist><datalist id="b-srcdev">{sources.map((x) => <option key={x.e.key} value={x.label} />)}</datalist>
       <Row>{txt('model', 'b-model', 'Model', { required: true, minWidth: 200 })}{txt('manufacturer', 'b-manufacturer', 'Producent', { required: true, list: 'b-mf', minWidth: 160 })}{txt('category', 'b-category', 'Kategoria', { required: true, list: 'b-cat', hint: 'np. wideo / konwertery', minWidth: 180 })}{txt('tags', 'b-tags', 'Tagi (po przecinku)')}</Row>
       <div className="sw-cols" style={{ gridTemplateColumns: 'minmax(0, 1fr) 230px' }}>
         <div>
@@ -103,6 +108,10 @@ function Dlg({ c, onClose }: { c: BuilderCtx; onClose(): void }) {
             <Field label="Rodzaj portu" grow={1} minWidth={200}><Select id="b-preset" value={presetSel || presets[0]?.id} options={presets.map((p) => [p.id, p.label] as [string, string])} onChange={(e) => setPresetSel(e.target.value)} /></Field>
             <Button id="b-padd" variant="primary" onClick={() => { const p = presets.find((x) => x.id === (presetSel || presets[0]?.id)); if (p) setPorts((ps) => [...ps, ...expandPreset(p, presetCount, ps)]); }}>Dodaj</Button>
             <Button id="b-pblank" title="Pusty wiersz do ręcznego wypełnienia" onClick={() => setPorts((ps) => [...ps, { key: `port-${ps.length + 1}-${rnd()}`, label: `Port ${ps.length + 1}`, connector: 'std/rj45', signals: ['std/ethernet'], direction: 'io' }])}>+ Własny port</Button></div>
+          <div className="sw-panel" style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 8 }}>
+            <Field label="Kopiuj porty z urządzenia" grow={1} minWidth={240} hint={copyFrom && !copySrc ? 'Wybierz urządzenie z listy podpowiedzi' : undefined}><Input id="b-copyfrom" list="b-srcdev" placeholder="np. Behringer S16" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} /></Field>
+            <Button id="b-copy" disabled={!copySrc} title="Dopisz porty wybranego urządzenia za obecnymi" onClick={() => { if (copySrc) setPorts((ps) => [...ps, ...copyPorts(copySrc.ports, ps)]); }}>Dołącz porty{copySrc ? ` (${copySrc.ports.length})` : ''}</Button>
+            {tpl && <Button id="b-tpl" title="Typowy zestaw portów dla tej kategorii; liczby popraw według dokumentu urządzenia" onClick={() => setPorts((ps) => [...ps, ...applyTemplate(tpl, ps, reg)])}>Typowe porty: {tpl.label}</Button>}</div>
           <div id="b-rows" style={{ maxHeight: '34vh', overflow: 'auto' }}>{ports.map((p, i) => (
             <div className="prow sw-prow" key={p.key} data-i={i}>
               <Input className="f-label" value={p.label} aria-label="Nazwa portu" onChange={(e) => patchPort(i, { label: e.target.value })} />
