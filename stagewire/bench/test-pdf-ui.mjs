@@ -29,6 +29,12 @@ await page.click('#b-mode'); await page.click('#b-burger'); await page.click('#b
 check('lista kabli ma przycisk eksportu PDF', (await page.$('#r-pdf')) !== null);
 const l = await page.evaluate(async () => { const r = await window.__editor.cableListPdf(); return { head: String.fromCharCode(...r.bytes.slice(0, 5)), pages: r.pages, rows: r.rows, n: r.bytes.length }; });
 check('PDF listy kabli zbudowany w przeglądarce', l.head === '%PDF-' && l.pages === 1 && l.n > 3000, l);
+check('lista kabli ma przycisk etykiet', (await page.$('#r-labels')) !== null);
+await page.click('#r-labels'); await page.waitForSelector('#labelsdialog');
+check('okno etykiet: wybór arkusza, przyciski PDF i CSV', (await page.$('#l-sheet')) !== null && (await page.$('#l-pdf')) !== null && (await page.$('#l-csv')) !== null);
+await page.click('#l-close');
+const lb = await page.evaluate(async () => { const r = await window.__editor.cableLabelsPdf('a4-2x7', true); return { head: String.fromCharCode(...r.bytes.slice(0, 5)), pages: r.pages, labels: r.labels, n: r.bytes.length }; });
+check('PDF etykiet kabli zbudowany w przeglądarce', lb.head === '%PDF-' && lb.pages >= 1 && lb.n > 1000, lb);
 const d = await page.evaluate(async () => { const r = await window.__editor.diagramPdf(); return { head: String.fromCharCode(...r.bytes.slice(0, 5)), paper: r.paper, n: r.bytes.length }; });
 check('PDF schematu zbudowany w przeglądarce', d.head === '%PDF-' && d.n > 3000 && d.paper === 'A4', d);
 await browser.close(); await server.close();

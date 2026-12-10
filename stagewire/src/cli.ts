@@ -4,6 +4,8 @@ import { openProject, packProject, schemaErrors } from './format.ts';
 import { checkInvariants } from './invariants.ts';
 import { validate } from './validation.ts';
 import { cableList, patchList, toCsv } from './reports.ts';
+import { cableLabels, cableLabelsCsv } from './cableLabels.ts';
+import { cableLabelsPdf } from './cableLabelsPdf.ts';
 import { readdirSync, statSync, existsSync } from 'node:fs';
 import { validatePack, sourceTrust, TRUST_LABEL, PACK_FORMAT, type Pack } from './pack.ts';
 import { starterRegistries, installPack } from './catalog/index.ts';
@@ -38,6 +40,22 @@ if (cmd === 'validate' && file) {
   const rows = args.includes('--patch') ? patchList(p) : cableList(p);
   if (args.includes('--csv')) process.stdout.write(toCsv(rows));
   else console.table(rows);
+} else if (cmd === 'report' && args[0] === 'labels' && args[1]) {
+  // etykiety kabli: CSV na stdout albo PDF do pliku (--pdf <plik>), --sheet <układ>, --one = jedna etykieta na kabel
+  const p = load(args[1]);
+  const opt = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
+  const perEnd = !args.includes('--one'), pdfOut = opt('--pdf');
+  if (pdfOut) {
+    const font = (f: string) => new Uint8Array(readFileSync(new URL(`../node_modules/@fontsource/roboto/files/${f}`, import.meta.url)));
+    const r = await cableLabelsPdf(p, { fonts: { latin: font('roboto-latin-400-normal.woff'), latinExt: font('roboto-latin-ext-400-normal.woff') }, projectName: p.name ?? 'Projekt', sheet: opt('--sheet'), perEnd });
+    writeFileSync(pdfOut, r.bytes);
+    console.log(`Zapisano ${pdfOut}: ${r.labels} etykiet, ${r.pages} str.`);
+    if (r.unnumbered) console.warn(`Uwaga: ${r.unnumbered} kabli bez numeru pominięto (nadaj numery: „Ponumeruj brakujące” na liście kabli).`);
+  } else {
+    const set = cableLabels(p, { perEnd });
+    process.stdout.write(cableLabelsCsv(set));
+    if (set.unnumbered) console.error(`Uwaga: ${set.unnumbered} kabli bez numeru pominięto.`);
+  }
 } else if (cmd === 'pack' && args[0] && args[1]) {
   const p = load(args[0]);
   writeFileSync(args[1], packProject(p));
@@ -87,6 +105,6 @@ ${files.length} plików, ${devices} urządzeń, ${unverified} niezweryfikowanych
   if (!rep.pack) { console.error(rep.errors.join('\n')); process.exit(1); }
   console.table(rep.pack.devices.map((d) => ({ klucz: d.key, producent: d.manufacturer, model: d.model, kategoria: d.category, porty: d.ports.length, zrodlo: d.source.kind, dane: TRUST_LABEL[sourceTrust(d.source)] })));
 } else {
-  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>');
+  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>');
   process.exit(64);
 }
