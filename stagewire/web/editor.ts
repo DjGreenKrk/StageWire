@@ -1,4 +1,5 @@
 // Prototyp edytora diagramu: gest „port → port” (ryzyko R2, IMPLEMENTATION-PLAN). Wyłącznie do pomiaru kosztu interakcji.
+import { openDiff } from './diffUi.ts';
 import { openAbout } from './about.ts';
 import { createLibBrowser } from './libBrowser.tsx';
 import { settings, openSettings } from './settings.ts';
@@ -668,6 +669,7 @@ setTitle();
   document.getElementById('b-newel')!.onclick = openElBuilder; document.getElementById('b-newel2')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openElBuilder(); };
   const openPanel = () => openPatchPanel({ library: library as any, say, addToProject: (key, model) => addCatalog(key, model), fonts: pdfFonts, saveFile: saveExport });
   document.getElementById('b-newpp')!.onclick = openPanel;
+  document.getElementById('b-diff')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openDiff({ project: () => store.state, say, saveFile: saveExport }); };
   document.getElementById('b-templates')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openTemplates(tplCtx()); };
   document.getElementById('b-newdev')!.onclick = openBuilder; document.getElementById('b-newdev2')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openBuilder(); };
   // upuszczenie pozycji z katalogu na schemat blokowy albo na plan sali: nowa instancja w miejscu upuszczenia

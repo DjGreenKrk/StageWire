@@ -6,6 +6,7 @@ import { validate } from './validation.ts';
 import { cableList, patchList, toCsv } from './reports.ts';
 import { cableLabels, cableLabelsCsv } from './cableLabels.ts';
 import { cableLabelsPdf } from './cableLabelsPdf.ts';
+import { diffProjects, diffText, diffCsv, diffPdf } from './projectDiff.ts';
 import { traceSignal, traceText, hopName, fmtLen, END_LABEL } from './signalTrace.ts';
 import { readdirSync, statSync, existsSync } from 'node:fs';
 import { validatePack, sourceTrust, TRUST_LABEL, PACK_FORMAT, type Pack } from './pack.ts';
@@ -58,6 +59,23 @@ if (cmd === 'validate' && file) {
     process.stdout.write(cableLabelsCsv(set));
     if (set.unnumbered) console.error(`Uwaga: ${set.unnumbered} kabli bez numeru pominięto.`);
   }
+} else if (cmd === 'diff' && args[0] && args[1]) {
+  // Rewizje projektu: cli diff <stary> <nowy> [--csv] [--pdf <wyjście.pdf>]; pliki .json w starszym formacie są migrowane
+  const raw = (path: string): unknown => {
+    const bytes = readFileSync(path);
+    if (path.endsWith('.json')) return JSON.parse(bytes.toString('utf8'));
+    const r = openProject(new Uint8Array(bytes));
+    if (r.status !== 'ok') { console.error(r.status === 'error' ? r.errors.join('\n') : `Plik w nowszym formacie ${r.manifest.formatVersion}`); process.exit(2); }
+    return r.project;
+  };
+  const d = diffProjects(raw(args[0]), raw(args[1]));
+  const pi = args.indexOf('--pdf');
+  if (pi >= 0 && args[pi + 1]) {
+    const font = (f: string) => new Uint8Array(readFileSync(new URL(`../node_modules/@fontsource/roboto/files/${f}`, import.meta.url)));
+    const r = await diffPdf(d, { fonts: { latin: font('roboto-latin-400-normal.woff'), latinExt: font('roboto-latin-ext-400-normal.woff') }, date: new Date().toISOString().slice(0, 10) });
+    writeFileSync(args[pi + 1], r.bytes); console.log(`Zapisano ${args[pi + 1]} (${r.pages} str.)`);
+  } else console.log(args.includes('--csv') ? diffCsv(d) : diffText(d));
+  process.exit(d.changes.length ? 1 : 0);
 } else if (cmd === 'trace' && args[0] && args[1] && args[2]) {
   // Signal Trace: cli trace <plik> <urządzenie> <port> [--active]; urządzenie i port po identyfikatorze albo nazwie/etykiecie
   const p = load(args[0]);
@@ -131,6 +149,6 @@ ${files.length} plików, ${devices} urządzeń, ${unverified} niezweryfikowanych
   if (!rep.pack) { console.error(rep.errors.join('\n')); process.exit(1); }
   console.table(rep.pack.devices.map((d) => ({ klucz: d.key, producent: d.manufacturer, model: d.model, kategoria: d.category, porty: d.ports.length, zrodlo: d.source.kind, dane: TRUST_LABEL[sourceTrust(d.source)] })));
 } else {
-  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7|avery-l7160|avery-l7165] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli trace <plik> <urządzenie> <port> [--active]   (Signal Trace: tor sygnału od portu)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>\n  cli packs diff <stary.swpack.json> <nowy.swpack.json>   (zmiany, wymagana wersja, changelog)');
+  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7|avery-l7160|avery-l7165] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli trace <plik> <urządzenie> <port> [--active]   (Signal Trace: tor sygnału od portu)\n  cli diff <stary> <nowy> [--csv] [--pdf <wyjście.pdf>]   (raport zmian między wersjami projektu; kod wyjścia 1 = są zmiany)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>\n  cli packs diff <stary.swpack.json> <nowy.swpack.json>   (zmiany, wymagana wersja, changelog)');
   process.exit(64);
 }
