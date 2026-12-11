@@ -53,7 +53,7 @@ describe('migracje', () => {
   });
   it('plik z formatu 0.x jest zgłaszany jako zmigrowany', () => {
     const r = openProject(zipOf(JSON.parse(readFileSync('fixtures/legacy-v0.json', 'utf8'))));
-    expect(r.status).toBe('ok'); if (r.status === 'ok') { expect(r.migrations).toEqual(['v0-to-v1', 'v1.0-to-v1.1', 'v1.1-to-v1.2']); expect(r.migratedFrom).toBe('0.9.0'); }
+    expect(r.status).toBe('ok'); if (r.status === 'ok') { expect(r.migrations).toEqual(['v0-to-v1', 'v1.0-to-v1.1', 'v1.1-to-v1.2', 'v1.2-to-v1.3']); expect(r.migratedFrom).toBe('0.9.0'); }
   });
 });
 
@@ -61,15 +61,15 @@ describe('1.0.0-draft → 1.1.0-draft (ADR-067)', () => {
   it('podnosi wersję bez zmian danych', () => {
     const inp = JSON.parse(readFileSync('fixtures/conference-mini.json', 'utf8'));
     const r = migrateProject(inp);
-    expect(r.to).toBe('1.2.0-draft'); expect(r.applied).toContain('v1.0-to-v1.1');
+    expect(r.to).toBe('1.3.0-draft'); expect(r.applied).toContain('v1.0-to-v1.1');
     expect(canonicalStringify({ ...r.json, formatVersion: inp.formatVersion })).toBe(canonicalStringify(inp));
-    expect(CURRENT_FORMAT).toBe('1.2.0-draft');
+    expect(CURRENT_FORMAT).toBe('1.3.0-draft');
   });
   it('1.1 → 1.2: trasy kablowe dostają rodzaj „koryto”, reszta bez zmian (korpus: routes-v1-1.json)', () => {
     const inp = JSON.parse(readFileSync('fixtures/routes-v1-1.json', 'utf8'));
     expect(inp.formatVersion).toBe('1.1.0-draft');
     const r = migrateProject(JSON.parse(JSON.stringify(inp)));
-    expect(r.applied).toEqual(['v1.1-to-v1.2']); expect(r.to).toBe('1.2.0-draft');
+    expect(r.applied).toEqual(['v1.1-to-v1.2', 'v1.2-to-v1.3']); expect(r.to).toBe('1.3.0-draft');
     const routes = r.json.spaces.spc_scena.cableRoutes;
     expect(Object.values(routes).map((x: any) => x.kind)).toEqual(['tray', 'tray']);
     for (const x of Object.values<any>(routes)) delete x.kind;

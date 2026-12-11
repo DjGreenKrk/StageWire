@@ -104,6 +104,10 @@ export interface EquipmentInstance {
   jumpers?: number[];
   mount?: { rackId: Id; uStart: number; face: 'front' | 'rear'; slot: 'full' | 'left' | 'center' | 'right' };
   notes?: string;
+  /** Dokumentacja montażowa (#23): status prac, ekipa, stan zwrotu po evencie. */
+  workStatus?: 'prepared' | 'laid' | 'connected' | 'labeled' | 'tested';
+  crew?: string;
+  returnStatus?: 'packed' | 'returned' | 'missing';
   [k: string]: unknown;
 }
 
@@ -128,6 +132,9 @@ export interface Cable {
   diameterMm?: number;
   /** Podstawa oszacowania długości (applyEstimates): metoda, trasy, przejście, długość geometryczna i doliczony zapas. */
   estimateBasis?: { method: 'route' | 'direct'; routes?: Id[]; passage?: Id; geometricMm?: number; slackMm?: number };
+  /** Dokumentacja montażowa (#23). */
+  workStatus?: 'prepared' | 'laid' | 'connected' | 'labeled' | 'tested';
+  crew?: string;
   [k: string]: unknown;
 }
 
