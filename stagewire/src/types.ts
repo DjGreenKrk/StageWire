@@ -124,11 +124,15 @@ export interface Cable {
   lengthMm?: number;
   stockLengthMm?: number;
   lengthSource: 'manual' | 'estimated' | 'unknown';
+  /** Średnica zewnętrzna [mm] (zastępuje `diameterMm` typu kabla), do wypełnienia tras. */
+  diameterMm?: number;
+  /** Podstawa oszacowania długości (applyEstimates): metoda, trasy, przejście, długość geometryczna i doliczony zapas. */
+  estimateBasis?: { method: 'route' | 'direct'; routes?: Id[]; passage?: Id; geometricMm?: number; slackMm?: number };
   [k: string]: unknown;
 }
 
 /** Piętro budynku (ADR-067): nazwa i kolejność na schemacie. */
-export interface Floor { name: string; order: number }
+export interface Floor { name: string; order: number; /** Rzędna podłogi piętra względem parteru [mm] (#20), do długości pionowej przejść. */ elevationMm?: number }
 
 export interface Project {
   formatVersion: string;

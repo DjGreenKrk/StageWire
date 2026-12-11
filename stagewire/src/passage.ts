@@ -14,7 +14,9 @@ export const DEFAULT_PASSAGE_Z = 2500;
 export const passagesOf = (p: Project): [Id, Passage][] => Object.entries(((p as any).passages ?? {}) as Record<Id, Passage>);
 
 /** Punkt przejścia we współrzędnych budynku. */
-export const passageEndWorld = (p: Project, e: PassageEnd): number[] => { const o = spaceOrigin(p, e.spaceId); return [e.x + o[0], e.y + o[1], e.z + floorLevel(p, e.spaceId)]; };
+export const passageEndWorld = (p: Project, e: PassageEnd): number[] => { const o = spaceOrigin(p, e.spaceId); return [e.x + o[0], e.y + o[1], e.z + floorLevel(p, e.spaceId) + storeyElevation(p, e.spaceId)]; };
+/** Rzędna piętra sali (`floors[id].elevationMm`, #20): różnica między piętrami wchodzi w długość pionową przejścia. Brak piętra lub rzędnej = 0. */
+export const storeyElevation = (p: Project, spaceId: Id): number => { const fid = (p.spaces?.[spaceId] as any)?.floorId as Id | undefined; return (fid && p.floors?.[fid]?.elevationMm) || 0; };
 /** Długość przejścia: wpisana ręcznie albo odległość prostopadła między końcami w budynku. */
 export function passageLength(p: Project, ps: Passage): number {
   if (ps.lengthMm !== undefined) return ps.lengthMm;

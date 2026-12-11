@@ -56,7 +56,7 @@ describe('długości po trasach kablowych', () => {
     expect(e.lengthMm).toBe(14000); // 500 (dojście) + 8000 + 4500 + 0 + 1000
     expect(r.viaRoute).toBe(2); // k1 i k2 (k2 stoi w punkcie miksera)
     s.dispatch('est', applyEstimates(1000));
-    expect(cableOf(s, 'eqi_k1').estimateBasis).toEqual({ method: 'route', routes: ['rte_1'] });
+    expect(cableOf(s, 'eqi_k1').estimateBasis).toMatchObject({ method: 'route', routes: ['rte_1'] });
     expect(checkInvariants(s.state)).toEqual([]); expect(schemaErrors(JSON.parse(JSON.stringify(s.state)))).toEqual([]);
   });
   it('trasy łączą się, gdy koniec jednej leży blisko drugiej (do 200 mm); rozłączne = awaryjnie linia prosta', () => {

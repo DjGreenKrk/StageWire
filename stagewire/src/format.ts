@@ -8,7 +8,7 @@ import { migrateProject, compareFormat, majorOf } from './migrations.ts';
 // Moduł działa w Node i w przeglądarce (bez node:*).
 const sha256Hex = (text: string) => Array.from(sha256(strToU8(text)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-export const CURRENT_FORMAT = '1.1.0-draft';
+export const CURRENT_FORMAT = '1.2.0-draft';
 export const CURRENT_MAJOR = 1;
 const SIZE_LIMIT = 256 * 1024 * 1024; // ochrona przed bombami: limit po rozpakowaniu
 

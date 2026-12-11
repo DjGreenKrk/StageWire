@@ -41,11 +41,19 @@ export function migrate0to1(j: any): any {
   return { ...j, formatVersion: '1.0.0-draft', equipment: toMap(j.equipment), connections, cables: toMap(j.cables) };
 }
 
+/** 1.1 → 1.2: każda trasa kablowa dostaje rodzaj (domyślnie koryto); pozostałe dane bez zmian. */
+export function migrate11to12(j: any): any {
+  for (const sp of Object.values<any>(j.spaces ?? {})) for (const r of Object.values<any>(sp?.cableRoutes ?? {})) if (r && typeof r === 'object') r.kind ??= 'tray';
+  return j;
+}
+
 /** Lista migracji w kolejności wykonywania. Dopisuj na końcu; nie zmieniaj i nie usuwaj istniejących. */
 export const MIGRATIONS: Migration[] = [
   { id: 'v0-to-v1', title: 'Format 0.x → 1.0 (kolekcje jako mapy, medium połączeń)', applies: (v) => majorOf(v) === 0, to: '1.0.0-draft', up: migrate0to1 },
   // ADR-067: pola addytywne (piętra, sala bez obrysu, przypisanie do sali); dane bez zmian, tylko numer wersji.
   { id: 'v1.0-to-v1.1', title: 'Format 1.0 → 1.1 (piętra, sale bez obrysu, przypisanie do sali)', applies: (v) => majorOf(v) === 1 && compareFormat(v, '1.1.0-draft') < 0, to: '1.1.0-draft', up: (j) => j },
+  // #20: rodzaj trasy kablowej (domyślnie koryto), zapas i przekrój tras, rzędna piętra, średnica kabla; istniejące trasy dostają rodzaj „tray”.
+  { id: 'v1.1-to-v1.2', title: 'Format 1.1 → 1.2 (rodzaje tras kablowych, zapasy, wypełnienie)', applies: (v) => majorOf(v) === 1 && compareFormat(v, '1.2.0-draft') < 0, to: '1.2.0-draft', up: migrate11to12 },
 ];
 
 export interface MigrationResult { json: any; applied: string[]; from: string; to: string }

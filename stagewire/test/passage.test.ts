@@ -41,7 +41,7 @@ describe('przejścia kablowe między salami (FOH ↔ scena)', () => {
     expect(r.estimates[0]).toMatchObject({ lengthMm: 24000, method: 'direct', passage: 'pas_1' });
     s.dispatch('est', applyEstimates(1000));
     const cab = s.state.cables[Object.values(s.state.connections)[0].cableId!];
-    expect(cab).toMatchObject({ lengthMm: 24000, lengthSource: 'estimated' }); expect(cab.estimateBasis).toEqual({ method: 'direct', passage: 'pas_1' });
+    expect(cab).toMatchObject({ lengthMm: 24000, lengthSource: 'estimated' }); expect(cab.estimateBasis).toMatchObject({ method: 'direct', passage: 'pas_1' });
     expect(checkInvariants(s.state)).toEqual([]); expect(schemaErrors(JSON.parse(JSON.stringify(s.state)))).toEqual([]);
   });
   it('ręczna długość przejścia (korytarz) zastępuje odległość z planu; null wraca do planu', () => {

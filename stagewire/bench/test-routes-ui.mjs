@@ -39,6 +39,12 @@ check('nazwa trasy zmieniona', Object.values(await routes())[0].name === 'Korytk
 
 await page.fill('#rt-z', '5'); await page.press('#rt-z', 'Enter');
 check('wysokość trasy 5 m ustawiona dla wszystkich punktów', Object.values(await routes())[0].points.every((q) => q[2] === 5000));
+// rodzaj, zapas i przekrój trasy (#20)
+await page.selectOption('#rt-kind', 'conduit');
+await page.fill('#rt-slack', '2'); await page.press('#rt-slack', 'Enter'); await page.locator('#rt-slack').blur();
+await page.fill('#rt-cs', '2000'); await page.press('#rt-cs', 'Enter'); await page.locator('#rt-cs').blur();
+{ const r = Object.values(await routes())[0]; check('rodzaj rura, zapas 2 m, przekrój 2000 mm² zapisane', r.kind === 'conduit' && r.slackMm === 2000 && r.crossSectionMm2 === 2000, r); }
+check('panel pokazuje wypełnienie', (await page.textContent('#rt-fillv')).startsWith('Wypełnienie:'), await page.textContent('#rt-fillv'));
 // Esc anuluje trasę w toku, Backspace usuwa punkt
 await page.click('#b-route'); { const [a, b] = await sc(1000, 8000); await page.mouse.click(a, b); const [c, d] = await sc(3000, 8000); await page.mouse.click(c, d); }
 await page.keyboard.press('Backspace'); await page.keyboard.press('Escape');
@@ -47,8 +53,8 @@ check('Esc anuluje rysowanie bez zapisu trasy', Object.keys(await routes()).leng
 // długości po trasie
 await page.click('#b-lengths'); await page.waitForSelector('#lendialog'); await page.fill('#l-slack', '1'); await page.dispatchEvent('#l-slack', 'input'); await page.click('#l-go');
 const cab = (await E(() => Object.values(window.__editor.store.state.cables)))[0];
-check('długość po trasie 3D: dojścia 0,5 + 5 (pion), trasa 8 + 4,5, pion 5 + zapas 1 = 24 m', cab.lengthMm === 24000 && cab.estimateBasis?.method === 'route', cab);
-await page.screenshot({ path: path.join(process.env.TEMP, 'sw-trasy.png') });
+check('długość po trasie 3D: dojścia 0,5 + 5 (pion), trasa 8 + 4,5, pion 5 + zapas 1 + zapas trasy 2 = 26 m', cab.lengthMm === 26000 && cab.estimateBasis?.method === 'route' && cab.estimateBasis?.geometricMm === 23000, cab);
+await page.screenshot({ path: path.join(process.env.SHOTS || process.env.TEMP || '.', 'sw-trasy.png') });
 
 // klik w trasę zaznacza, Delete usuwa, Ctrl+Z przywraca
 await page.mouse.click(5, 5); // tło/menu — nic

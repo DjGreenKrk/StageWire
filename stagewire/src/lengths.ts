@@ -1,14 +1,15 @@
 import type { Project, Id } from './types.ts';
 import { CommandError, type Mutator } from './store.ts';
 import { effectivePosition } from './plan.ts';
-import { buildNet, routesOf, type RouteNet } from './routes.ts';
+import { buildNet, routesOf, type RouteNet, type Route } from './routes.ts';
 import { passagesBetween, passagesOf, passageLength } from './passage.ts';
 
 /** Domyślny zapas na kabel (łuki, wpięcie, ruch urządzenia). Wartość startowa [HIPOTEZA], do ustawienia w projekcie. */
 export const DEFAULT_SLACK_MM = 1000;
 export const ROUND_MM = 100;
 
-export interface Estimate { connectionId: Id; cableId: Id; lengthMm: number; method: 'route' | 'direct'; routes?: Id[]; passage?: Id }
+/** `lengthMm` = wymagana (geometria + zapas, w górę do 100 mm); `geometricMm` = sama geometria; `slackMm` = zapas kabla + zapasy montażowe tras. */
+export interface Estimate { connectionId: Id; cableId: Id; lengthMm: number; geometricMm: number; slackMm: number; method: 'route' | 'direct'; routes?: Id[]; passage?: Id }
 /** `otherSpace`: połączenia między salami bez przejścia kablowego (pominięte); `viaPassage`: policzone przez przejście. */
 export interface EstimateReport { estimates: Estimate[]; skippedManual: number; noPlacement: number; noCable: number; otherSpace: number; viaRoute: number; direct: number; viaPassage: number }
 
@@ -49,6 +50,13 @@ function runViaPassage(p: Project, nets: Map<Id, RouteNet | null>, a: { spaceId:
   return best;
 }
 
+/** Zapasy montażowe użytych tras (każda trasa raz na kabel). */
+function routeSlack(p: Project, routes: Id[] | undefined): number {
+  if (!routes?.length) return 0;
+  const all = new Map<Id, Route>(); for (const sp of Object.values<any>(p.spaces ?? {})) for (const [id, r] of Object.entries<Route>(sp.cableRoutes ?? {})) all.set(id, r);
+  return [...new Set(routes)].reduce((s, id) => s + (all.get(id)?.slackMm ?? 0), 0);
+}
+
 export function estimateLengths(p: Project, slackMm = p.settings.defaultCableSlackMm ?? DEFAULT_SLACK_MM): EstimateReport {
   const r: EstimateReport = { estimates: [], skippedManual: 0, noPlacement: 0, noCable: 0, otherSpace: 0, viaRoute: 0, direct: 0, viaPassage: 0 };
   const pnets = new Map<Id, RouteNet | null>();
@@ -72,16 +80,18 @@ export function estimateLengths(p: Project, slackMm = p.settings.defaultCableSla
       const run = runViaPassage(p, pnets, a, b);
       if (!run) { r.otherSpace++; continue; }
       r.viaPassage++; run.method === 'route' ? r.viaRoute++ : r.direct++;
-      r.estimates.push({ connectionId: cid, cableId: c.cableId, lengthMm: Math.ceil((run.length + slackMm) / ROUND_MM) * ROUND_MM, method: run.method, ...(run.routes?.length ? { routes: run.routes } : {}), passage: run.passage });
+      const sl = slackMm + routeSlack(p, run.routes);
+      r.estimates.push({ connectionId: cid, cableId: c.cableId, lengthMm: Math.ceil((run.length + sl) / ROUND_MM) * ROUND_MM, geometricMm: Math.round(run.length), slackMm: sl, method: run.method, ...(run.routes?.length ? { routes: run.routes } : {}), passage: run.passage });
       continue;
     }
     const dz = Math.abs(a.z - b.z);
     let length: number, method: 'route' | 'direct' = 'direct', routes: Id[] | undefined;
     const net = netOf(a.spaceId), pa = [a.x, a.y, a.z], pb = [b.x, b.y, b.z];
     const ta = net?.attach(pa), tb = net?.attach(pb), path = ta && tb ? net!.path(ta.node, tb.node) : null;
-    if (path && ta && tb) { length = ta.stub + path.length + tb.stub + slackMm; method = 'route'; routes = path.routes; r.viaRoute++; }
-    else { length = Math.abs(pa[0] - pb[0]) + Math.abs(pa[1] - pb[1]) + dz + slackMm; r.direct++; }
-    r.estimates.push({ connectionId: cid, cableId: c.cableId, lengthMm: Math.ceil(length / ROUND_MM) * ROUND_MM, method, routes });
+    if (path && ta && tb) { length = ta.stub + path.length + tb.stub; method = 'route'; routes = path.routes; r.viaRoute++; }
+    else { length = Math.abs(pa[0] - pb[0]) + Math.abs(pa[1] - pb[1]) + dz; r.direct++; }
+    const sl = slackMm + routeSlack(p, routes);
+    r.estimates.push({ connectionId: cid, cableId: c.cableId, lengthMm: Math.ceil((length + sl) / ROUND_MM) * ROUND_MM, geometricMm: Math.round(length), slackMm: sl, method, routes });
   }
   return r;
 }
@@ -150,6 +160,6 @@ export function applyEstimates(slackMm: number): Mutator {
   return (d) => {
     if (!(slackMm >= 0 && slackMm <= 20000)) throw new CommandError('Zapas musi być w zakresie 0–20 m');
     d.settings.defaultCableSlackMm = Math.round(slackMm);
-    for (const e of estimateLengths(d as Project, slackMm).estimates) { const c = d.cables[e.cableId]; c.lengthMm = e.lengthMm; c.lengthSource = 'estimated'; c.estimateBasis = { method: e.method, ...(e.method === 'route' ? { routes: e.routes } : {}), ...(e.passage ? { passage: e.passage } : {}) }; }
+    for (const e of estimateLengths(d as Project, slackMm).estimates) { const c = d.cables[e.cableId]; c.lengthMm = e.lengthMm; c.lengthSource = 'estimated'; c.estimateBasis = { method: e.method, ...(e.method === 'route' ? { routes: e.routes } : {}), ...(e.passage ? { passage: e.passage } : {}), geometricMm: e.geometricMm, slackMm: e.slackMm }; }
   };
 }
