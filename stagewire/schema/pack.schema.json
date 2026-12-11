@@ -358,6 +358,10 @@
             "type": "string"
           },
           "description": "Oczekiwana kolejność torów grzebienia, np. [\"L1\",\"L2\",\"L3\"]"
+        },
+        "ext": {
+          "type": "object",
+          "description": "Dane z formatów zewnętrznych, np. ext.gdtf {fixtureTypeId, modes[{name, channels}]}"
         }
       }
     },

@@ -1,5 +1,6 @@
 import { allRouteFills } from './routeFill.ts';
 import { depthCheck } from './rackDesign.ts';
+import { dmxIssues } from './dmx.ts';
 import type { Project, Issue } from './types.ts';
 import { rackContents, conflicts, itemInfo, type Rack } from './racks.ts';
 import { cabinetContents, dinConflicts, type Cabinet } from './cabinets.ts';
@@ -163,5 +164,7 @@ export function validate(p: Project): Issue[] {
     for (const is of dc.issues) push('V-061', 'warning', is.ids[0], is.text);
     for (const u of dc.unknown) push('V-062', 'info', u.ids[0], u.text);
   }
+  // V-063 kolizja adresów DMX, V-064 zakres poza 512, V-065 nieznana liczba kanałów (brak trybu GDTF)
+  for (const d of dmxIssues(p)) push(d.code, d.code === 'V-065' ? 'info' : 'warning', d.ids[0], d.text);
   return out;
 }

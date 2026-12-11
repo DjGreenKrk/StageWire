@@ -7,6 +7,9 @@ import { cableList, patchList, toCsv } from './reports.ts';
 import { cableLabels, cableLabelsCsv } from './cableLabels.ts';
 import { cableLabelsPdf } from './cableLabelsPdf.ts';
 import { mobileViewerHtml } from './mobileViewer.ts';
+import { mvrExport, readMvr, unsupportedText } from './mvr.ts';
+import { gdtfFromZip, gdtfPack } from './gdtf.ts';
+import { basename } from 'node:path';
 import { diffProjects, diffText, diffCsv, diffPdf } from './projectDiff.ts';
 import { traceSignal, traceText, hopName, fmtLen, END_LABEL } from './signalTrace.ts';
 import { readdirSync, statSync, existsSync } from 'node:fs';
@@ -65,6 +68,32 @@ if (cmd === 'validate' && file) {
   const p = load(args[0]);
   const jsqr = readFileSync(new URL('../node_modules/jsqr/dist/jsQR.js', import.meta.url), 'utf8');
   writeFileSync(args[1], mobileViewerHtml(p, { jsqr })); console.log(`Zapisano ${args[1]}`);
+} else if (cmd === 'mvr' && args[0] === 'export' && args[1] && args[2]) {
+  // MVR: cli mvr export <plik> <wyjście.mvr> — oprawy z GDTF lub adresem DMX, ustawione na planie
+  const { bytes, report } = mvrExport(load(args[1]));
+  writeFileSync(args[2], bytes);
+  console.log(`Zapisano ${args[2]}: ${report.exported} opraw.`);
+  for (const s of report.skipped) console.log(`Pominięto ${s.name}: ${s.reason}`);
+} else if (cmd === 'mvr' && args[0] === 'info' && args[1]) {
+  // MVR: cli mvr info <plik.mvr> — oprawy, dołączone GDTF i elementy nieobsługiwane
+  const sc = readMvr(new Uint8Array(readFileSync(args[1])));
+  console.table(sc.fixtures.map((f) => ({ nazwa: f.name, id: f.fixtureId, gdtf: f.gdtfSpec, tryb: f.gdtfMode, adres: f.address ? `${f.address.universe}.${f.address.address}` : '', x: f.x, y: f.y, z: f.z, obrot: f.deg })));
+  console.log(`Pliki GDTF w archiwum: ${Object.keys(sc.gdtf).join(', ') || 'brak'}`);
+  if (sc.unsupported.length) console.log(`Nieobsługiwane elementy (pominięte): ${unsupportedText(sc)}`);
+  for (const pr of sc.problems) console.log(`Uwaga: ${pr}`);
+} else if (cmd === 'gdtf' && args.length >= 2) {
+  // GDTF: cli gdtf <plik.gdtf…> <wyjście.swpack.json> — pakiet użytkownika z definicjami (dane wygenerowane, niezweryfikowane)
+  const out = args[args.length - 1], taken: string[] = [], devices = [];
+  for (const f of args.slice(0, -1)) {
+    const g = gdtfFromZip(new Uint8Array(readFileSync(f)), { file: basename(f), taken });
+    taken.push(g.device.key); devices.push(g.device);
+    console.log(`${basename(f)} → ${g.device.manufacturer} ${g.device.model} (${g.device.ports.length} portów)`);
+    for (const n of g.notes) console.log(`  uwaga: ${n}`);
+    if (g.skipped.length) console.log(`  pominięto: ${g.skipped.join(', ')}`);
+  }
+  const rep = validatePack(gdtfPack(devices), starterRegistries);
+  if (rep.errors.length) { console.error(rep.errors.join('\n')); process.exit(1); }
+  writeFileSync(out, JSON.stringify(rep.pack, null, 2) + '\n'); console.log(`Zapisano pakiet ${out}`);
 } else if (cmd === 'diff' && args[0] && args[1]) {
   // Rewizje projektu: cli diff <stary> <nowy> [--csv] [--pdf <wyjście.pdf>]; pliki .json w starszym formacie są migrowane
   const raw = (path: string): unknown => {
@@ -155,6 +184,6 @@ ${files.length} plików, ${devices} urządzeń, ${unverified} niezweryfikowanych
   if (!rep.pack) { console.error(rep.errors.join('\n')); process.exit(1); }
   console.table(rep.pack.devices.map((d) => ({ klucz: d.key, producent: d.manufacturer, model: d.model, kategoria: d.category, porty: d.ports.length, zrodlo: d.source.kind, dane: TRUST_LABEL[sourceTrust(d.source)] })));
 } else {
-  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7|avery-l7160|avery-l7165] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli trace <plik> <urządzenie> <port> [--active]   (Signal Trace: tor sygnału od portu)\n  cli mobile <plik> <wyjście.html>   (podgląd mobilny: jeden plik HTML, tylko odczyt, skaner QR)\n  cli diff <stary> <nowy> [--csv] [--pdf <wyjście.pdf>]   (raport zmian między wersjami projektu; kod wyjścia 1 = są zmiany)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>\n  cli packs diff <stary.swpack.json> <nowy.swpack.json>   (zmiany, wymagana wersja, changelog)');
+  console.error('Użycie:\n  cli validate <plik.json|.stagewire>\n  cli report cables <plik> [--csv] [--patch]\n  cli report labels <plik> [--pdf <wyjście.pdf>] [--sheet a4-3x8|a4-2x7|avery-l7160|avery-l7165] [--one]   (etykiety kabli: CSV na stdout albo PDF)\n  cli trace <plik> <urządzenie> <port> [--active]   (Signal Trace: tor sygnału od portu)\n  cli mobile <plik> <wyjście.html>   (podgląd mobilny: jeden plik HTML, tylko odczyt, skaner QR)\n  cli diff <stary> <nowy> [--csv] [--pdf <wyjście.pdf>]   (raport zmian między wersjami projektu; kod wyjścia 1 = są zmiany)\n  cli mvr export <plik> <wyjście.mvr> | cli mvr info <plik.mvr>   (scena MVR: oprawy, położenie, adresy DMX)\n  cli gdtf <plik.gdtf…> <wyjście.swpack.json>   (definicje urządzeń z plików GDTF)\n  cli pack <plik.json> <wyjście.stagewire>\n  cli packs validate <plik.swpack.json|katalog>   (walidacja pakietów urządzeń)\n  cli packs new <id-pakietu> <plik.swpack.json>   (szkielet nowego pakietu)\n  cli packs list <plik.swpack.json>\n  cli packs diff <stary.swpack.json> <nowy.swpack.json>   (zmiany, wymagana wersja, changelog)');
   process.exit(64);
 }
