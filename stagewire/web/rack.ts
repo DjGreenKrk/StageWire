@@ -6,6 +6,8 @@ import type { Store, Mutator } from '../src/store.ts';
 import type { Project } from '../src/types.ts';
 import { rackCmd, rackContents, rackFit, holder, itemInfo, mountProblem, firstFree, rackTotals, slotsFor, slotRange, newRackId, type Mount, type Rack, type Face, type Slot } from '../src/racks.ts';
 import { rackPdf } from '../src/rackPdf.ts';
+import { rackElevationPdf } from '../src/rackElevationPdf.ts';
+import { rackBalance, fmtKnown, rackBom, bomCsv, rackDesignCmd, duplicatePlan, duplicateRack, ACCESSORY_KINDS, type RackAccessory, type AccessoryKind } from '../src/rackDesign.ts';
 import { invoke } from '@tauri-apps/api/core';
 import { save as saveDialog } from '@tauri-apps/plugin-dialog';
 import latinUrl from '@fontsource/roboto/files/roboto-latin-400-normal.woff?url';
@@ -33,9 +35,9 @@ export function createRack(ctx: RackCtx) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.style.cssText = 'position:absolute;left:0;top:0'; host.appendChild(cv);
   const g = cv.getContext('2d')!;
   const bar = document.createElement('div'); bar.id = 'rackbar';
-  bar.style.cssText = 'position:absolute;left:252px;top:var(--top,62px);display:flex;gap:6px;align-items:center';
+  bar.style.cssText = 'position:absolute;left:252px;right:290px;top:var(--top,62px);display:flex;flex-wrap:wrap;gap:6px;align-items:center';
   bar.innerHTML = `<select id="rk-sel" style="min-height:44px;min-width:180px;padding:0 8px;border-radius:6px;border:1px solid #2A2A2A;background:#121212;color:#fff;font-size:14px"></select>
-    <button id="rk-new">Nowy rack…</button><button id="rk-edit">Zmień…</button><button id="rk-face">Przód</button><button id="rk-pdf">PDF…</button>`;
+    <button id="rk-new">Nowy rack…</button><button id="rk-edit">Zmień…</button><button id="rk-face">Przód</button><button id="rk-pdf">PDF…</button><button id="rk-elev" title="Elewacja przodu i tyłu w skali 1:1 oraz etykieta na drzwi">Elewacja 1:1…</button><button id="rk-bom">Zestawienie…</button><button id="rk-dup">Duplikuj…</button>`;
   host.appendChild(bar);
   const panel = document.createElement('div'); panel.id = 'rackpanel';
   panel.style.cssText = 'position:absolute;right:8px;top:var(--top,62px);bottom:36px;width:270px;overflow:auto;background:rgba(18,18,18,.94);border:1px solid #2A2A2A;border-radius:8px;padding:12px;box-sizing:border-box';
@@ -137,18 +139,19 @@ export function createRack(ctx: RackCtx) {
     const sel = bar.querySelector('#rk-sel') as HTMLSelectElement;
     sel.innerHTML = racks().map(([id, r]) => `<option value="${id}"${id === rackId ? ' selected' : ''}>${esc(r.name)} (${r.units} U)</option>`).join('') || '<option value="">(brak racków)</option>';
     (bar.querySelector('#rk-face') as HTMLElement).textContent = face === 'front' ? 'Przód' : 'Tył';
-    for (const id of ['rk-edit', 'rk-pdf']) (bar.querySelector('#' + id) as HTMLButtonElement).disabled = !racks().length;
+    for (const id of ['rk-edit', 'rk-pdf', 'rk-elev', 'rk-bom', 'rk-dup']) (bar.querySelector('#' + id) as HTMLButtonElement).disabled = !racks().length;
   }
   function renderPanel() {
     const rack = cur();
     if (!rack || !rackId) { panel.innerHTML = '<h3>Rack</h3><div class="meta">Utwórz rack, a potem przeciągaj do niego urządzenia rackowe (z wysokością w U w definicji).</div>'; return; }
-    const t = rackTotals(S(), rackId), sel = selected ? holder(S(), selected) : undefined, sm = sel?.mount;
+    const t = rackBalance(S(), rackId), sel = selected ? holder(S(), selected) : undefined, sm = sel?.mount;
     const unmounted = [...Object.entries(S().equipment), ...Object.entries(S().cabinets ?? {})].filter(([id, i]: [string, any]) => !i.mount && rackFit(S(), id));
     const li = (id: string) => { const r = revOf(id), f = rackFit(S(), id)!; return `<button class="li${selected === id ? ' sel' : ''}" data-un="${id}"><span>${esc(nameOf(id))}</span><small>${esc(r ? `${r.manufacturer} ${r.model}` : '')} · ${f.heightU} U${f.widthFraction < 1 ? ' · ' + (f.widthFraction === 0.5 ? '1/2' : '1/3') + ' szer.' : ''}</small></button>`; };
     panel.innerHTML = `<h3>${esc(rack.name)}</h3>
       <div class="meta">${rack.units} U${rack.depthMm ? ` · głębokość ${rack.depthMm} mm` : ''}${rack.notes ? '<br>' + esc(rack.notes) : ''}</div>
       ${(() => { const why = lockedReason(store, rackId); return `<label class="meta" style="display:block">Sala<select id="rk-room" style="display:block;width:100%;min-height:36px;margin-top:4px"${why ? ' disabled' : ''}>${roomOptions(store, locationOf(S(), rackId)?.spaceId)}</select></label>${why ? `<div class="meta">${esc(why)}</div>` : ''}`; })()}
-      <div id="rk-tot" class="meta">Zajęte ${t.usedU} z ${rack.units} U · wolne ${t.freeU}<br>Masa: ${fmt(t.weightKg)} kg${t.weightUnknown ? ` (+${t.weightUnknown} bez danych)` : ''}<br>Pobór: ${fmt(t.powerW)} W, maks. ${fmt(t.powerMaxW)} W${t.powerUnknown ? ` (+${t.powerUnknown} bez danych)` : ''}</div>
+      <div id="rk-tot" class="meta">Zajęte ${t.usedU} z ${rack.units} U · wolne ${t.freeU}<br>Masa: ${fmtKnown(t.weightKg, t.weightUnknown, t.devices, 'kg')}<br>Pobór: ${fmtKnown(t.powerW, t.powerUnknown, t.devices, 'W')}, maks. ${fmtKnown(t.powerMaxW, t.powerUnknown, t.devices, 'W')}<br>Ciepło: ${fmtKnown(t.heatBtuH, t.heatUnknown, t.devices, 'BTU/h')}</div>
+      <div id="rk-depth" class="meta${t.depth.issues.length ? ' warn' : ''}">${t.depth.issues.length ? `<b>Kolizje głębokości: ${t.depth.issues.length}</b><br>${t.depth.issues.map((i) => esc(i.text)).join('<br>')}` : t.depth.unknown.length ? `Głębokość: nie da się ocenić ${t.depth.unknown.length} ${t.depth.unknown.length === 1 ? 'pary' : 'par'} przód/tył (brak danych)` : t.depth.checkedPairs ? `Głębokość: bez kolizji (${t.depth.checkedPairs} par przód/tył)` : 'Głębokość: brak urządzeń jednocześnie z przodu i z tyłu'}</div>
       ${sel && selected ? `<h3>Zaznaczone</h3><div class="meta"><b style="color:#fff">${esc(nameOf(selected))}</b><br>${sm ? `${sm.rackId === rackId ? '' : 'w innym racku · '}U${sm.uStart}${(() => { const f = rackFit(S(), selected!); return f && f.heightU > 1 ? '–' + (sm.uStart + f.heightU - 1) : ''; })()} · ${sm.face === 'front' ? 'przód' : 'tył'}` : 'poza rackiem'}</div>
         ${sm ? '<button id="rk-un">Zdejmij z racka</button>' : '<button id="rk-auto" class="primary">Zamontuj w pierwszym wolnym</button>'}` : ''}
       <h3>Poza rackiem (${unmounted.length})</h3>
@@ -253,6 +256,62 @@ export function createRack(ctx: RackCtx) {
       ctx.say(`Zapisano PDF racka (${r.pages} str.)`);
     } catch (e) { ctx.say('Błąd eksportu PDF: ' + String(e)); }
   });
+
+  const fontBytes = async () => { const get = async (u: string) => new Uint8Array(await (await fetch(u)).arrayBuffer()); return { latin: await get(latinUrl), latinExt: await get(latinExtUrl) }; };
+  async function saveBytes(bytes: Uint8Array, kind: string, ext: 'pdf' | 'csv', label: string) {
+    const target = await saveDialog({ filters: [{ name: ext.toUpperCase(), extensions: [ext] }], defaultPath: exportName(S().name, kind, (cur()?.name ?? 'rack'), ext) });
+    if (!target) return false; rememberDir(target);
+    await invoke('save_autosave', { path: new RegExp(`\\.${ext}$`, 'i').test(target) ? target : `${target}.${ext}`, data: Array.from(bytes) });
+    ctx.say(label); return true;
+  }
+  bar.querySelector('#rk-elev')!.addEventListener('click', async () => {
+    if (!rackId) return;
+    try {
+      const r = await rackElevationPdf(S(), rackId, { fonts: await fontBytes(), projectName: S().name ?? 'Projekt', date: new Date().toISOString().slice(0, 10) });
+      (window as any).__lastRackElevation = { pages: r.pages, pageMm: r.pageMm, size: r.bytes.length };
+      await saveBytes(r.bytes, 'elewacja', 'pdf', `Zapisano elewację 1:1 i etykietę drzwi (${r.pages} str., strona ${Math.round(r.pageMm.w)} × ${Math.round(r.pageMm.h)} mm)`);
+    } catch (e) { ctx.say('Błąd eksportu elewacji: ' + String(e)); }
+  });
+  bar.querySelector('#rk-dup')!.addEventListener('click', async () => {
+    const rack = cur(); if (!rack || !rackId) return; const id = rackId, pl = duplicatePlan(S(), id);
+    const notes = [pl.external ? `${pl.external} połączeń z urządzeniami poza rackiem nie zostanie skopiowanych (porty po drugiej stronie są zajęte).` : '', pl.cabinetsSkipped ? `${pl.cabinetsSkipped} szaf DIN w racku nie zostanie skopiowanych.` : ''].filter(Boolean);
+    const c = await ctx.ask('Duplikować rack?', `Powstanie kopia „${esc(rack.name)}” z ${pl.devices} urządzeniami (nowe ID, te same pozycje U)${pl.internal ? ` i ${pl.internal} połączeniami wewnętrznymi (kable bez numerów)` : ''}.${notes.length ? '<br><br>' + notes.join('<br>') : ''}`, [['no', 'Anuluj'], ['go', 'Duplikuj']]);
+    if (c !== 'go') return;
+    const nid = newRackId();
+    try { store.dispatch(`Duplikuj ${rack.name}`, duplicateRack(id, nid)); } catch (e) { ctx.say(String((e as Error).message)); return; }
+    rackId = nid; selected = undefined; ctx.changed(); refresh(); ctx.say(`Utworzono ${(S().racks?.[nid] as Rack).name}`);
+  });
+  bar.querySelector('#rk-bom')!.addEventListener('click', () => { if (rackId) openBom(rackId); });
+  function openBom(id: string) {
+    document.getElementById('rackbom')?.remove();
+    const o = document.createElement('div'); o.id = 'rackbom';
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:10';
+    document.body.appendChild(o);
+    const render = () => {
+      const rack = S().racks?.[id] as Rack | undefined; if (!rack) { o.remove(); return; }
+      const rows = rackBom(S(), id), acc = (rack.accessories ?? []) as RackAccessory[];
+      o.innerHTML = `<div class="dlg" style="width:640px;max-height:90vh;overflow:auto"><h2>Zestawienie: ${esc(rack.name)}</h2>
+        <table class="rt" id="bom-rows"><thead><tr><th>Grupa</th><th>Nazwa</th><th>Ilość</th><th>Uwagi</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.group)}</td><td>${esc(r.name)}</td><td>${r.qty}</td><td>${esc(r.note ?? '')}</td></tr>`).join('')}</tbody></table>
+        ${rows.length ? '' : '<div class="none">Rack jest pusty</div>'}
+        <label class="meta" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="bom-blanks"${rack.blanks === false ? '' : ' checked'}> Zaślepki na wolnych U z przodu</label>
+        <h3>Akcesoria</h3>
+        <div id="bom-acc">${acc.map((a, i) => `<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><span style="flex:1">${esc(a.name)} <small class="meta">(${esc(ACCESSORY_KINDS[a.kind] ?? a.kind)})</small></span><span>${a.qty} szt.</span><button data-del="${i}" title="Usuń">✕</button></div>`).join('') || '<div class="meta">Brak akcesoriów</div>'}</div>
+        <div style="display:flex;gap:6px;margin-top:6px"><select id="bom-kind">${Object.entries(ACCESSORY_KINDS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select><input id="bom-name" placeholder="Nazwa, np. Półka 1U" style="flex:1"><input id="bom-qty" type="number" min="1" value="1" style="width:4.5em"><button id="bom-add">Dodaj</button></div>
+        <div id="bom-msg" class="imp" style="color:#E53935;min-height:18px"></div>
+        <div class="btns"><button id="bom-csv">CSV…</button><button id="bom-close" class="primary">Zamknij</button></div></div>`;
+      for (const i of o.querySelectorAll('input')) i.addEventListener('keydown', (ev) => ev.stopPropagation());
+      const run = (label: string, m: Mutator) => { try { store.dispatch(label, m); ctx.changed(); refresh(); render(); } catch (e) { (o.querySelector('#bom-msg') as HTMLElement).textContent = String((e as Error).message); } };
+      o.querySelector('#bom-blanks')!.addEventListener('change', (ev) => run('Zaślepki racka', rackDesignCmd.setBlanks(id, (ev.target as HTMLInputElement).checked)));
+      o.querySelectorAll<HTMLButtonElement>('[data-del]').forEach((b) => b.addEventListener('click', () => run('Usuń akcesorium', rackDesignCmd.setAccessories(id, acc.filter((_, k) => k !== Number(b.dataset.del))))));
+      o.querySelector('#bom-add')!.addEventListener('click', () => {
+        const name = (o.querySelector('#bom-name') as HTMLInputElement).value, qty = Number((o.querySelector('#bom-qty') as HTMLInputElement).value), kind = (o.querySelector('#bom-kind') as HTMLSelectElement).value as AccessoryKind;
+        run('Dodaj akcesorium', rackDesignCmd.setAccessories(id, [...acc, { kind, name, qty }]));
+      });
+      o.querySelector('#bom-close')!.addEventListener('click', () => o.remove());
+      o.querySelector('#bom-csv')!.addEventListener('click', async () => { try { await saveBytes(new TextEncoder().encode(bomCsv(rows)), 'zestawienie', 'csv', 'Zapisano zestawienie racka (CSV)'); } catch (e) { ctx.say('Błąd zapisu CSV: ' + String(e)); } });
+    };
+    render();
+  }
 
   return {
     resize(w: number, h: number) { W = w; H = h; host.style.width = w + 'px'; host.style.height = h + 'px'; cv.width = w; cv.height = h; if (active) draw(); },

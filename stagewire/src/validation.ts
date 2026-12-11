@@ -1,4 +1,5 @@
 import { allRouteFills } from './routeFill.ts';
+import { depthCheck } from './rackDesign.ts';
 import type { Project, Issue } from './types.ts';
 import { rackContents, conflicts, itemInfo, type Rack } from './racks.ts';
 import { cabinetContents, dinConflicts, type Cabinet } from './cabinets.ts';
@@ -156,5 +157,11 @@ export function validate(p: Project): Issue[] {
   }
   // V-060 wypełnienie trasy kablowej powyżej dopuszczalnego (tylko przy pełnych danych; brak danych to nie błąd)
   for (const { routeId, name, fill } of allRouteFills(p)) if (fill.state === 'over') push('V-060', 'warning', routeId, `Trasa „${name}”: wypełnienie ${Math.round(fill.pct! * 10) / 10}% przekracza dopuszczalne ${fill.maxPct}%`);
+  // V-061 kolizja głębokości w racku (przód + tył > głębokość albo urządzenie głębsze niż rack); V-062 nie da się ocenić z braku danych
+  for (const rid of Object.keys(p.racks ?? {})) {
+    const dc = depthCheck(p, rid);
+    for (const is of dc.issues) push('V-061', 'warning', is.ids[0], is.text);
+    for (const u of dc.unknown) push('V-062', 'info', u.ids[0], u.text);
+  }
   return out;
 }

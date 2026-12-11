@@ -137,7 +137,10 @@
         "units": { "type": "integer", "minimum": 1, "maximum": 60 },
         "widthIn": { "type": "number" },
         "depthMm": { "type": "number", "exclusiveMinimum": 0 },
-        "notes": { "type": "string" }
+        "notes": { "type": "string" },
+        "blanks": { "type": "boolean" },
+        "accessories": { "type": "array", "items": { "type": "object", "required": ["kind", "name", "qty"],
+          "properties": { "kind": { "enum": ["shelf", "rails", "guide", "cable-mgmt", "vent", "power", "other"] }, "name": { "type": "string", "minLength": 1 }, "qty": { "type": "integer", "minimum": 1, "maximum": 999 } } } }
       }
     },
     "instance": {
