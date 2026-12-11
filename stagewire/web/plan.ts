@@ -3,7 +3,8 @@ import { exportName, rememberDir } from './exportName.ts';
 import type { Store } from '../src/store.ts';
 import { planDrawList, C, type DrawList } from '../src/render/drawlist.ts';
 import { estimateLengths, applyEstimates, DEFAULT_SLACK_MM } from '../src/lengths.ts';
-import { routeCmd, routesOf, routeLength, routeHeight } from '../src/routes.ts';
+import { routeCmd, routesOf, routeLength, routeHeight, routeKind, ROUTE_KINDS, DEFAULT_MAX_FILL_PCT, type RouteKind } from '../src/routes.ts';
+import { routeFill, fmtFill } from '../src/routeFill.ts';
 import { newId } from '../src/ids.ts';
 import { plan, effectivePosition, inPlacedHolder, placementKey, rackPlacementKey, rackFootprint, spaceSize, snap, newSpaceId, polygonProblem, polygonArea, isRectBoundary, spaceOrigin, pointInPolygon, floorLevel, byDrawOrder, hasOutline } from '../src/plan.ts';
 import { buildScene, type Box3 } from '../src/view3d.ts';
@@ -872,6 +873,11 @@ export function createPlan(ctx: PlanCtx) {
         <div class="meta">${fmtM(routeLength(r))} m · ${r.points.length} punktów</div>
         <label>Wysokość trasy nad podłogą [m]<input id="rt-z" value="${fmtM(routeHeight(r).max)}"></label>
         ${routeHeight(r).min !== routeHeight(r).max ? `<div class="meta warn">Punkty na różnych wysokościach (${fmtM(routeHeight(r).min)}–${fmtM(routeHeight(r).max)} m); zapis ustawi wszystkie na tę samą.</div>` : ''}
+        <label>Rodzaj<select id="rt-kind">${Object.entries(ROUTE_KINDS).map(([k, v]) => `<option value="${k}"${k === routeKind(r) ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+        <label>Zapas na trasie [m]<input id="rt-slack" type="number" min="0" step="0.5" value="${r.slackMm !== undefined ? r.slackMm / 1000 : ''}" placeholder="brak"></label>
+        <label>Przekrój użytkowy [mm²]<input id="rt-cs" type="number" min="0" step="100" value="${r.crossSectionMm2 ?? ''}" placeholder="nie podano"></label>
+        <label>Dopuszczalne wypełnienie [%]<input id="rt-fill" type="number" min="1" max="100" step="1" value="${r.maxFillPct ?? ''}" placeholder="${DEFAULT_MAX_FILL_PCT[routeKind(r)] !== undefined ? `domyślnie ${DEFAULT_MAX_FILL_PCT[routeKind(r)]}` : 'brak zasady'}"></label>
+        ${(() => { const f = routeFill(store.state, sid, id); return `<div id="rt-fillv" class="meta${f.state === 'over' ? ' warn' : ''}">Wypełnienie: ${esc(fmtFill(f))} · kabli: ${f.cables.length}</div>`; })()}
         <div class="meta">Przeciągnij kwadrat, by przesunąć punkt; kliknij kółko na środku odcinka, by dodać punkt; zaznaczony punkt usuwa Delete.</div>
         <div class="meta">Po zmianie tras policz długości kabli ponownie („Długości kabli…”).</div>
         <button id="rt-del" class="danger">Usuń trasę</button>`;
@@ -881,6 +887,13 @@ export function createPlan(ctx: PlanCtx) {
       const zi = el.querySelector('#rt-z') as HTMLInputElement;
       zi.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') zi.blur(); });
       zi.addEventListener('change', () => { const z = parseM(zi.value); try { store.dispatch('Wysokość trasy', routeCmd.setRouteHeight(sid, id, z)); routeZ = Math.round(z); ctx.changed(); refresh(); ctx.say('Ustawiono wysokość trasy (długości kabli policz ponownie)'); } catch (err) { ctx.say(String((err as Error).message)); } });
+      const num = (sel: string, scale: number) => { const v = (el.querySelector(sel) as HTMLInputElement).value.trim().replace(',', '.'); return v === '' ? null : Math.round(Number(v) * scale); };
+      const setProps = (label: string, v: Parameters<typeof routeCmd.setRouteProps>[2]) => { try { store.dispatch(label, routeCmd.setRouteProps(sid, id, v)); ctx.changed(); refresh(); } catch (err) { ctx.say(String((err as Error).message)); refresh(); } };
+      el.querySelector('#rt-kind')!.addEventListener('change', (ev) => setProps('Rodzaj trasy', { kind: (ev.target as HTMLSelectElement).value as RouteKind }));
+      el.querySelector('#rt-slack')!.addEventListener('change', () => setProps('Zapas na trasie', { slackMm: num('#rt-slack', 1000) }));
+      el.querySelector('#rt-cs')!.addEventListener('change', () => setProps('Przekrój trasy', { crossSectionMm2: num('#rt-cs', 1) }));
+      el.querySelector('#rt-fill')!.addEventListener('change', () => setProps('Wypełnienie trasy', { maxFillPct: num('#rt-fill', 1) }));
+      el.querySelectorAll('input').forEach((i) => i.addEventListener('keydown', (ev) => ev.stopPropagation()));
       el.querySelector('#rt-del')!.addEventListener('click', () => removeRoute(id));
       return true;
     },

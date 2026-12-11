@@ -6,7 +6,23 @@ import { CommandError, type Mutator } from './store.ts';
  * Dane sprzed wprowadzenia z (punkty [x, y]) czytane są jako z = 0. Przechowywane w sali: `spaces[id].cableRoutes`.
  */
 export type Pt3 = [number, number, number];
-export interface Route { name: string; points: number[][] }
+/** Rodzaj trasy (#20): koryto/korytko, rura, najazd (przejazd kablowy po podłodze), kratownica, zejście (pion), inna. */
+export type RouteKind = 'tray' | 'conduit' | 'ramp' | 'truss' | 'drop' | 'other';
+export const ROUTE_KINDS: Record<RouteKind, string> = { tray: 'koryto / korytko', conduit: 'rura', ramp: 'najazd kablowy', truss: 'kratownica', drop: 'zejście (pion)', other: 'inna / ścieżka' };
+/** Domyślne dopuszczalne wypełnienie przekroju [%] wg rodzaju; brak = brak zasady układania (wypełnienia nie da się ocenić bez wpisanej wartości). */
+export const DEFAULT_MAX_FILL_PCT: Partial<Record<RouteKind, number>> = { tray: 50, conduit: 40, ramp: 70 };
+export interface Route {
+  name: string; points: number[][];
+  /** Rodzaj trasy; w plikach sprzed formatu 1.2 brak = koryto (migracja uzupełnia). */
+  kind?: RouteKind;
+  /** Zapas montażowy doliczany raz do każdego kabla, który idzie tą trasą [mm]. */
+  slackMm?: number;
+  /** Użyteczny przekrój trasy [mm²] (do wypełnienia). */
+  crossSectionMm2?: number;
+  /** Dopuszczalne wypełnienie [%]; brak = domyślne dla rodzaju. */
+  maxFillPct?: number;
+}
+export const routeKind = (r: Route): RouteKind => r.kind ?? 'tray';
 export const JUNCTION_TOL_MM = 200; // koniec trasy leżący bliżej niż tyle (w 3D) od innej trasy łączy się z nią
 export const MAX_STUB_MM = 10_000;  // najdalej tak daleko (dojście: poziomo prostopadle + w pionie) urządzenie jest „podpięte” do trasy
 
@@ -17,14 +33,14 @@ export const routeHeight = (r: Route): { min: number; max: number } => { const z
 
 export const routeCmd = {
   /** Nowa trasa; punkty [x,y] lub [x,y,z]. `defaultZ` dotyczy punktów bez z. */
-  addRoute(spaceId: Id, id: Id, name: string, points: number[][], defaultZ = 0): Mutator {
+  addRoute(spaceId: Id, id: Id, name: string, points: number[][], defaultZ = 0, kind: RouteKind = 'tray'): Mutator {
     return (d) => {
       const s = d.spaces?.[spaceId]; if (!s) throw new CommandError(`Brak sali ${spaceId}`);
       const all = points.map((q) => [Math.round(q[0]), Math.round(q[1]), Math.round(q[2] ?? defaultZ)]);
       const pts = all.filter((q, i) => i === 0 || q[0] !== all[i - 1][0] || q[1] !== all[i - 1][1] || q[2] !== all[i - 1][2]);
       if (pts.length < 2) throw new CommandError('Trasa potrzebuje co najmniej dwóch różnych punktów');
       if (pts.some((q) => q[2] < 0 || q[2] > 100_000)) throw new CommandError('Wysokość trasy poza zakresem 0–100 m');
-      (s.cableRoutes ??= {})[id] = { name: name.trim() || 'Trasa', points: pts };
+      (s.cableRoutes ??= {})[id] = { name: name.trim() || 'Trasa', kind, points: pts };
     };
   },
   renameRoute(spaceId: Id, id: Id, name: string): Mutator {
@@ -47,6 +63,20 @@ export const routeCmd = {
       if (pts.length < 2) throw new CommandError('Trasa potrzebuje co najmniej dwóch różnych punktów');
       if (pts.some((q) => q[2] < 0 || q[2] > 100_000)) throw new CommandError('Wysokość trasy poza zakresem 0–100 m');
       rt.points = pts;
+    };
+  },
+  /** Rodzaj, zapas montażowy, przekrój i dopuszczalne wypełnienie trasy; `null` usuwa wartość. */
+  setRouteProps(spaceId: Id, id: Id, v: { kind?: RouteKind; slackMm?: number | null; crossSectionMm2?: number | null; maxFillPct?: number | null }): Mutator {
+    return (d) => {
+      const r = d.spaces?.[spaceId]?.cableRoutes?.[id] as Route | undefined; if (!r) throw new CommandError('Brak trasy');
+      if (v.kind !== undefined) { if (!(v.kind in ROUTE_KINDS)) throw new CommandError(`Nieznany rodzaj trasy ${v.kind}`); r.kind = v.kind; }
+      const num = (k: 'slackMm' | 'crossSectionMm2' | 'maxFillPct', max: number, label: string) => {
+        const x = v[k]; if (x === undefined) return;
+        if (x === null) { delete r[k]; return; }
+        if (!(x >= 0 && x <= max)) throw new CommandError(`${label}: wartość poza zakresem 0–${max}`);
+        r[k] = Math.round(x * 10) / 10;
+      };
+      num('slackMm', 50_000, 'Zapas montażowy'); num('crossSectionMm2', 1_000_000, 'Przekrój trasy'); num('maxFillPct', 100, 'Dopuszczalne wypełnienie');
     };
   },
   deleteRoute(spaceId: Id, id: Id): Mutator {

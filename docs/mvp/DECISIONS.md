@@ -615,3 +615,16 @@ Kontekst: pierwsze testy właściciela na prawdziwym projekcie (`projekt2.sw`) w
 **Alternatywy.** Ramki tylko na schemacie łączone później z salą planu (odrzucone: dwa źródła prawdy i synchronizacja); lokalizacja jako tekst przy urządzeniu (odrzucone: literówki tworzą nowe sale, nie ma czego przypisać do rzutów); dotychczasowe `zoneId` z ostrzeżeniem o niezgodności z geometrią (ADR-011; odrzucone: dopuszcza stan „schemat mówi A, plan mówi B”).
 
 **Konsekwencje.** Schemat może pokazać ramki pięter i sal oraz lokalizację w każdym bloku (kolejny etap). Kod czytający `boundary` musi znieść salę bez obrysu. Rysowanie obrysu istniejącej sali i lista „do rozstawienia” dla sali to etap 2.
+
+## ADR-068: Trasy kablowe z rodzajem, zapasem i wypełnieniem (2026-12-10)
+
+**Kontekst.** Trasa kablowa była samą łamaną z wysokością. Do szacowania długości i sprawdzania koryt potrzebny jest rodzaj trasy, zapas montażowy na trasie, przekrój użytkowy i poziom pięter (#20).
+
+**Decyzja.**
+1. Trasa ma `kind` (`tray`, `conduit`, `ramp`, `truss`, `drop`, `other`) oraz opcjonalne `slackMm`, `crossSectionMm2`, `maxFillPct`. Domyślne dopuszczalne wypełnienie: koryto 50%, rura 40%, najazd 70%; pozostałe rodzaje nie mają zasady, więc bez wpisanej wartości wypełnienia nie da się ocenić.
+2. Piętro ma opcjonalne `elevationMm`; długość przejścia między piętrami uwzględnia różnicę poziomów.
+3. Kabel ma opcjonalne `diameterMm` (pierwszeństwo przed średnicą z typu kabla). `estimateBasis` zapisuje osobno `geometricMm` (z planu) i `slackMm` (zapas ogólny + zapasy tras), a lista kabli pokazuje długość geometryczną i dobraną.
+4. Wypełnienie trasy = suma przekrojów kabli przypisanych do trasy / przekrój użytkowy. Brak średnicy któregokolwiek kabla albo brak przekroju trasy daje stan „nie da się ocenić” z powodem, nigdy 0%. Przekroczenie to ostrzeżenie V-060.
+5. **Format 1.2.0-draft:** migracja `v1.1-to-v1.2` ustawia `kind: "tray"` istniejącym trasom. Korpus: `fixtures/routes-v1-1.json`.
+
+**Konsekwencje.** Starsze wersje programu nie otworzą projektu 1.2. Brakujące dane nie są zerami: raport i walidacja mówią, czego brakuje.

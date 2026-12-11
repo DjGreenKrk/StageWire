@@ -1,3 +1,4 @@
+import { allRouteFills } from './routeFill.ts';
 import type { Project, Issue } from './types.ts';
 import { rackContents, conflicts, itemInfo, type Rack } from './racks.ts';
 import { cabinetContents, dinConflicts, type Cabinet } from './cabinets.ts';
@@ -153,5 +154,7 @@ export function validate(p: Project): Issue[] {
       }
     }
   }
+  // V-060 wypełnienie trasy kablowej powyżej dopuszczalnego (tylko przy pełnych danych; brak danych to nie błąd)
+  for (const { routeId, name, fill } of allRouteFills(p)) if (fill.state === 'over') push('V-060', 'warning', routeId, `Trasa „${name}”: wypełnienie ${Math.round(fill.pct! * 10) / 10}% przekracza dopuszczalne ${fill.maxPct}%`);
   return out;
 }

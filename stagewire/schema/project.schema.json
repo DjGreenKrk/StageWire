@@ -22,7 +22,7 @@
     "registries": { "type": "object", "propertyNames": { "$ref": "#/$defs/registryKey" }, "additionalProperties": { "$ref": "#/$defs/registryEntry" } },
     "definitions": { "$ref": "#/$defs/idMap_definition" },
     "spaces": { "$ref": "#/$defs/idMap_any" },
-    "floors": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "type": "object", "required": ["name", "order"], "properties": { "name": { "type": "string", "minLength": 1 }, "order": { "type": "integer" } } } },
+    "floors": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "type": "object", "required": ["name", "order"], "properties": { "name": { "type": "string", "minLength": 1 }, "order": { "type": "integer" }, "elevationMm": { "type": "number" } } } },
     "zones": { "$ref": "#/$defs/idMap_any" },
     "cabinets": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/cabinet" } },
     "racks": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/rack" } },
@@ -201,6 +201,7 @@
         "lengthMm": { "type": "number", "exclusiveMinimum": 0 },
         "stockLengthMm": { "type": "number", "exclusiveMinimum": 0 },
         "lengthSource": { "enum": ["manual", "estimated", "unknown"] },
+        "diameterMm": { "type": "number", "exclusiveMinimum": 0 },
         "estimateBasis": { "type": "object" }
       }
     }

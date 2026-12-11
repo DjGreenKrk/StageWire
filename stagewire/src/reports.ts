@@ -11,7 +11,12 @@ export interface CableRow {
   toPort: string;
   signal: string;
   medium: string;
+  /** Długość wymagana (z zapasem): wpisana ręcznie albo oszacowana z planu. */
   lengthMm?: number;
+  /** Długość geometryczna z planu (bez zapasu); tylko dla długości oszacowanych. */
+  geometricMm?: number;
+  /** Długość dobrana: przydział z magazynu albo propozycja najkrótszej długości magazynowej ≥ wymaganej. */
+  selectedMm?: number;
   /** Skąd długość: ręcznie, oszacowana z planu, nieznana. */
   lengthSource?: 'manual' | 'estimated' | 'unknown';
   stockLengthMm?: number;
@@ -44,6 +49,8 @@ export function patchList(p: Project): CableRow[] {
       signal: c.signalKey,
       medium: c.medium,
       lengthMm: cab?.lengthMm,
+      geometricMm: cab?.lengthSource === 'estimated' ? cab.estimateBasis?.geometricMm : undefined,
+      selectedMm: cab?.stockLengthMm ?? suggested,
       lengthSource: cab?.lengthSource,
       stockLengthMm: cab?.stockLengthMm,
       suggestedStockMm: cab?.stockLengthMm === undefined ? suggested : undefined,
@@ -65,10 +72,10 @@ export const csvCell = (v: unknown): string => {
 
 /** CSV w UTF-8 z BOM (Excel + polskie znaki), separator średnik. */
 export function toCsv(rows: CableRow[]): string {
-  const head = ['Numer', 'Typ kabla', 'Z urządzenia', 'Z portu', 'Do urządzenia', 'Do portu', 'Sygnał', 'Medium', 'Wymagana długość [mm]', 'Przydział [mm]', 'Propozycja [mm] (do weryfikacji)', 'Stan długości'];
+  const head = ['Numer', 'Typ kabla', 'Z urządzenia', 'Z portu', 'Do urządzenia', 'Do portu', 'Sygnał', 'Medium', 'Wymagana długość [mm]', 'Przydział [mm]', 'Propozycja [mm] (do weryfikacji)', 'Stan długości', 'Długość geometryczna [mm]', 'Dobrana [mm]'];
   const lines = [head.join(';')];
   for (const r of rows) {
-    lines.push([r.number, r.cableType, r.fromDevice, r.fromPort, r.toDevice, r.toPort, r.signal, r.medium, r.lengthMm, r.stockLengthMm, r.suggestedStockMm, r.lengthState].map(csvCell).join(';'));
+    lines.push([r.number, r.cableType, r.fromDevice, r.fromPort, r.toDevice, r.toPort, r.signal, r.medium, r.lengthMm, r.stockLengthMm, r.suggestedStockMm, r.lengthState, r.geometricMm, r.selectedMm].map(csvCell).join(';'));
   }
   return '﻿' + lines.join('\r\n') + '\r\n';
 }

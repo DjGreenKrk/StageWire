@@ -1048,10 +1048,11 @@ function openReport() {
     const rows = patchList(store.state), noNum = rows.filter((r) => r.cableId && !r.number).length;
     ov.innerHTML = `<div class="dlg" style="width:1000px"><h2>Lista kabli</h2>
       <div class="imp">${rows.length} połączeń${noNum ? ` · <b class="warn">${noNum} kabli bez numeru</b>` : ''}</div>
-      <div class="rwrap"><table class="rt"><thead><tr><th>Numer</th><th>Typ kabla</th><th>Z</th><th>Do</th><th>Sygnał</th><th>Długość [m]</th><th>Z magazynu [m]</th></tr></thead><tbody>${rows.map((r) => `<tr data-cab="${r.cableId ?? ''}">
+      <div class="rwrap"><table class="rt"><thead><tr><th>Numer</th><th>Typ kabla</th><th>Z</th><th>Do</th><th>Sygnał</th><th>Długość [m]</th><th title="Długość z planu bez zapasów">Geometryczna [m]</th><th>Z magazynu [m]</th></tr></thead><tbody>${rows.map((r) => `<tr data-cab="${r.cableId ?? ''}">
         <td>${esc(r.number)}</td><td>${esc(starterRegistries[r.cableType]?.name ?? store.state.registries[r.cableType]?.name ?? r.cableType)}</td>
         <td>${esc(r.fromDevice)} · ${esc(r.fromPort)}</td><td>${esc(r.toDevice)} · ${esc(r.toPort)}</td><td>${esc(store.state.registries[r.signal]?.name ?? r.signal)}</td>
         <td>${r.lengthSource === 'estimated' ? '<i class="warn" title="oszacowana z planu">~</i> ' : ''}${r.cableId ? `<input class="f-len" type="number" min="0" step="0.5" value="${r.lengthMm !== undefined ? r.lengthMm / 1000 : ''}" aria-label="Długość w metrach">` : (r.medium === 'physical' ? '<span class="warn" title="Połączenie bez kabla: zaznacz je na schemacie i przypisz kabel">brak kabla</span>' : '—')}</td>
+        <td>${r.geometricMm !== undefined ? `<span title="z planu; zapas ${(((r.lengthMm ?? r.geometricMm) - r.geometricMm) / 1000).toFixed(1)} m">${(r.geometricMm / 1000).toFixed(1)}</span>` : ''}</td>
         <td>${r.stockLengthMm !== undefined ? r.stockLengthMm / 1000 : r.suggestedStockMm !== undefined ? `<i class="warn" title="propozycja do weryfikacji">${r.suggestedStockMm / 1000}?</i>` : ''}</td></tr>`).join('')}</tbody></table>${rows.length ? '' : '<div class="none">Brak połączeń</div>'}</div>
       <div class="btns"><button id="r-num">Ponumeruj brakujące</button><button id="r-csv">Eksport CSV…</button><button id="r-pdf">Eksport PDF…</button><button id="r-labels">Etykiety…</button><button id="r-close" class="primary">Zamknij</button></div></div>`;
     ov.querySelectorAll('.f-len').forEach((el) => {

@@ -38,6 +38,15 @@ export const floorCmd = {
       list[i][1].order = j; list[j][1].order = i;
     };
   },
+  /** Rzędna piętra względem parteru [mm] (do długości pionowej przejść między piętrami); null usuwa. */
+  setElevation(id: Id, mm: number | null): Mutator {
+    return (d) => {
+      const f = d.floors?.[id]; if (!f) throw new CommandError(`Brak piętra ${id}`);
+      if (mm === null || mm === 0) { delete f.elevationMm; return; }
+      if (!(Math.abs(mm) <= 500_000)) throw new CommandError('Rzędna piętra poza zakresem ±500 m');
+      f.elevationMm = Math.round(mm);
+    };
+  },
   /** Usuwa piętro; jego sale zostają, bez piętra. */
   remove(id: Id): Mutator {
     return (d) => {

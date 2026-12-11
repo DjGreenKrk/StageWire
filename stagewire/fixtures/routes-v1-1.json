@@ -1,0 +1,206 @@
+{
+  "cabinets": {
+    "cab_rg2": {
+      "assignedSpaceId": "spc_r2",
+      "heightMm": 500,
+      "modules": 12,
+      "name": "RG-2",
+      "rows": 2,
+      "widthMm": 400
+    }
+  },
+  "cables": {},
+  "connections": {},
+  "definitions": {
+    "eqd_fixmcb": {
+      "latestRevision": 1,
+      "revisions": {
+        "1": {
+          "category": "zasilanie",
+          "dinModules": 1,
+          "key": "fix/mcb",
+          "kind": "physical",
+          "manufacturer": "Przykład",
+          "model": "Wyłącznik B16",
+          "origin": {
+            "custom": true,
+            "license": "własne",
+            "packId": "fix",
+            "packVersion": "1.0.0",
+            "source": "custom"
+          },
+          "ports": {
+            "prt_in": {
+              "capacity": 1,
+              "connectorKey": "std/din-terminal",
+              "direction": "in",
+              "label": "L wej.",
+              "order": 1,
+              "side": "auto",
+              "signalKeys": [
+                "std/power-ac"
+              ]
+            },
+            "prt_out": {
+              "capacity": 1,
+              "connectorKey": "std/din-terminal",
+              "direction": "out",
+              "label": "L wyj.",
+              "order": 2,
+              "side": "auto",
+              "signalKeys": [
+                "std/power-ac"
+              ]
+            }
+          },
+          "sourceKind": "custom",
+          "symbol": {
+            "color": "#444444",
+            "icon": "zasilanie"
+          }
+        }
+      }
+    }
+  },
+  "equipment": {
+    "eqi_f3": {
+      "definitionId": "eqd_fixmcb",
+      "definitionRevision": 1,
+      "din": {
+        "at": 1,
+        "cabinetId": "cab_rg2",
+        "row": 1
+      },
+      "name": "F3",
+      "portOverrides": {},
+      "supply": "unknown"
+    },
+    "eqi_f9": {
+      "assignedSpaceId": "spc_kor",
+      "definitionId": "eqd_fixmcb",
+      "definitionRevision": 1,
+      "name": "F9 zapas",
+      "portOverrides": {},
+      "supply": "unknown"
+    }
+  },
+  "floors": {
+    "flr_p0": {
+      "name": "Parter",
+      "order": 0
+    },
+    "flr_p2": {
+      "name": "Piętro 2",
+      "order": 1
+    }
+  },
+  "formatVersion": "1.1.0-draft",
+  "id": "prj_floors",
+  "name": "Piętra i sale + trasy kablowe (1.1)",
+  "placements": {},
+  "registries": {
+    "std/cable-wire": {
+      "carriesSignals": [
+        "std/power-ac",
+        "std/power-dc",
+        "std/dmx",
+        "std/ctrl-0-10v",
+        "std/relay"
+      ],
+      "endPairs": [
+        [
+          "std/din-terminal",
+          "std/din-terminal"
+        ]
+      ],
+      "kind": "cable",
+      "name": "Przewód w szafie (zacisk–zacisk)"
+    },
+    "std/din-terminal": {
+      "kind": "connector",
+      "name": "Zacisk na szynę DIN (śrubowy/sprężynowy)"
+    },
+    "std/power-ac": {
+      "color": "#d94b4b",
+      "domain": "power",
+      "kind": "signal",
+      "name": "Zasilanie AC",
+      "prefix": "P"
+    }
+  },
+  "settings": {
+    "stockCableLengthsMm": [
+      1000,
+      3000,
+      5000,
+      10000,
+      20000
+    ]
+  },
+  "spaces": {
+    "spc_kor": {
+      "kind": "room",
+      "name": "Korytarz"
+    },
+    "spc_r2": {
+      "floorId": "flr_p2",
+      "kind": "room",
+      "name": "Rozdzielnia R2"
+    },
+    "spc_scena": {
+      "boundary": [
+        [
+          0,
+          0
+        ],
+        [
+          12000,
+          0
+        ],
+        [
+          12000,
+          9000
+        ],
+        [
+          0,
+          9000
+        ]
+      ],
+      "floorId": "flr_p0",
+      "kind": "room",
+      "name": "Sala główna",
+      "cableRoutes": {
+        "rte_a": {
+          "name": "Korytko nad sceną",
+          "points": [
+            [
+              0,
+              1000,
+              3000
+            ],
+            [
+              8000,
+              1000,
+              3000
+            ]
+          ]
+        },
+        "rte_b": {
+          "name": "Zejście",
+          "points": [
+            [
+              8000,
+              1000,
+              3000
+            ],
+            [
+              8000,
+              1000,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  }
+}
