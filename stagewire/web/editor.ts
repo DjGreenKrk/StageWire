@@ -47,6 +47,7 @@ import { planConnection, bestPort, usageOf, portKey, type Plan, type Usage } fro
 import { openBulkPatch } from './bulkPatchUi.ts';
 import { openTrace } from './traceUi.ts';
 import { openPatchPanel } from './patchPanelUi.ts';
+import { openSaveTemplate, openTemplates, type TemplatesCtx } from './templatesUi.ts';
 import type { Trace } from '../src/signalTrace.ts';
 import { openReplaceDevice } from './replaceDeviceUi.ts';
 import type { PortRef } from '../src/types.ts';
@@ -667,6 +668,7 @@ setTitle();
   document.getElementById('b-newel')!.onclick = openElBuilder; document.getElementById('b-newel2')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openElBuilder(); };
   const openPanel = () => openPatchPanel({ library: library as any, say, addToProject: (key, model) => addCatalog(key, model), fonts: pdfFonts, saveFile: saveExport });
   document.getElementById('b-newpp')!.onclick = openPanel;
+  document.getElementById('b-templates')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openTemplates(tplCtx()); };
   document.getElementById('b-newdev')!.onclick = openBuilder; document.getElementById('b-newdev2')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openBuilder(); };
   // upuszczenie pozycji z katalogu na schemat blokowy albo na plan sali: nowa instancja w miejscu upuszczenia
   { const stage = document.getElementById('stage')!;
@@ -718,8 +720,10 @@ function renderMultiProps(el: HTMLElement) {
     <label>Sala<select id="m-room"${free.length ? '' : ' disabled'}>${roomOptions(store)}</select></label>
     ${free.length < ids.length ? `<div class="meta">${ids.length - free.length} z nich stoi na planie albo w szafie lub racku: tych nie przeniesiesz tutaj.</div>` : ''}
     <button id="m-move"${free.length ? '' : ' disabled'}>Przenieś do sali</button>
-    ${devs.length >= 2 ? '<button id="m-bulk">Połącz zakres portów…</button>' : ''}`;
+    ${devs.length >= 2 ? '<button id="m-bulk">Połącz zakres portów…</button>' : ''}
+    ${devs.length ? '<button id="m-tpl">Zapisz jako szablon…</button>' : ''}`;
   el.querySelector('#m-bulk')?.addEventListener('click', () => bulkPatch(devs[0], devs[1]));
+  el.querySelector('#m-tpl')?.addEventListener('click', () => openSaveTemplate(tplCtx(), devs));
   el.querySelector('#m-move')!.addEventListener('click', () => {
     const sid = (el.querySelector('#m-room') as HTMLSelectElement).value || null;
     try { store.dispatch(sid ? 'Przenieś do sali' : 'Usuń przypisanie do sali', moveToRoom(free, sid, sid && roomFramesOn(store.state) ? placeBesideRoom(store.state, view, free, sid) : {})); rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); say(`Przeniesiono ${free.length} bloków`); }
@@ -776,6 +780,13 @@ function setTrace(t: Trace | undefined) {
   const pairs = (t?.connections ?? []).map((cid) => { const c = store.state.connections[cid]; return [c.from.instanceId, c.to.instanceId] as [string, string]; });
   planApi?.setTrace(t ? { instances: t.instances, pairs } : undefined);
   draw();
+}
+/** Szablony systemów: wstawienie na środku widoku schematu, potem zaznaczenie nowych bloków. */
+function tplCtx(): TemplatesCtx {
+  const boxOf = (ids: string[]) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const id of ids) { const n = view.nodes[id]; if (!n) continue; const [w, h] = nodeSize(store.state, id); x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + w); y1 = Math.max(y1, n.y + h); } return { x0, y0, x1, y1 }; };
+  return { store, say, saveFile: saveExport,
+    origin: () => { const b = boxOf(Object.keys(view.nodes)); return Number.isFinite(b.x0) ? { x: b.x0, y: b.y1 + 120 } : { x: cam.x - 200, y: cam.y - 150 }; },
+    inserted: (ids) => { rebuild(); revalidate(); selectedNodes = new Set(ids); selectedNode = ids[0]; const b = boxOf(ids); if (Number.isFinite(b.x0)) { cam.x = (b.x0 + b.x1) / 2; cam.y = (b.y0 + b.y1) / 2; } renderProps(); draw(); autosaver?.notify(); setTitle(); } };
 }
 /** Bulk Patch (jedna transakcja = jeden krok cofania); po zatwierdzeniu pełna przebudowa schematu. */
 function bulkPatch(fromId?: string, toId?: string) {
