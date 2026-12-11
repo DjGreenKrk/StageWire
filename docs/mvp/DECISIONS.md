@@ -640,3 +640,18 @@ Kontekst: pierwsze testy właściciela na prawdziwym projekcie (`projekt2.sw`) w
 4. **Format 1.3.0-draft:** migracja `v1.2-to-v1.3` zmienia tylko numer wersji; stare projekty nie mają statusów.
 
 **Konsekwencje.** Starsze wersje programu nie otworzą projektu 1.3. Porównanie wersji (#22) pokazuje zmiany statusu i ekipy.
+
+## ADR-071: MVR i GDTF: wymiana scen i definicji opraw, adres DMX instancji (2026-12-11)
+
+**Kontekst.** Oświetleniowcy pracują w programach wizualizacji i na konsolach, które wymieniają sceny w MVR i definicje opraw w GDTF (#26). StageWire ma plan sali i urządzenia z portami, ale nie miał adresów DMX ani sposobu przekazania rozmieszczenia opraw.
+
+**Decyzja.**
+1. Import GDTF tworzy urządzenie w pakiecie użytkownika `user-gdtf` (dane wygenerowane, niezweryfikowane). Pakiet i definicja mają nowe pole `ext` na dane formatów zewnętrznych; `ext.gdtf` niesie FixtureTypeID, nazwę pliku i tryby DMX z liczbą kanałów. Moc z GDTF: brak = nieznana, nie 0 W.
+2. Instancja ma opcjonalne `dmx {universe, address, mode?}`. Kolizje i zakres sprawdza walidacja (V-063, V-064, V-065), gdy znana jest liczba kanałów trybu.
+3. Eksport MVR obejmuje tylko oprawy (definicja GDTF albo adres DMX) stojące na planie; UUID oprawy jest stały (skrót z ID projektu i instancji), więc ponowny import tej sceny aktualizuje te same urządzenia.
+4. Nie dołączamy plików GDTF do MVR i ich nie przechowujemy (licencje źródeł); odbiorca musi mieć je w swojej bibliotece.
+5. Wszystko, czego nie mapujemy, jest wymieniane w raporcie importu; mapowanie w `docs/mvp/MVR-GDTF-MAPPING.md`.
+6. Format pozostaje 1.3.0-draft: `dmx` i `ext` to pola opcjonalne dodane przed wydaniem 1.3, bez migracji.
+
+**Konsekwencje.** Plan sali staje się źródłem rozmieszczenia opraw dla wizualizacji. Obroty inne niż wokół osi pionowej, kratownice i obiekty sceny nie przechodzą przez MVR w żadną stronę.
+

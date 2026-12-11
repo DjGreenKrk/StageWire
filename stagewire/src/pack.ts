@@ -31,6 +31,8 @@ export interface PackDevice {
   /** Połączenia wewnętrzne (listwy, mostki, styki zależne od stanu). */
   internalLinks?: PackLink[]; placementLayer?: 'body' | 'busbar'; phaseOrder?: string[];
   ports: PackPort[]; source: PackSource;
+  /** Dane z formatów zewnętrznych (np. ext.gdtf: FixtureTypeID i tryby DMX); kopiowane do rewizji definicji. */
+  ext?: Record<string, unknown>;
 }
 /** Wpis historii zmian pakietu: co się zmieniło w danej wersji (dla ludzi i dla ekranu aktualizacji). */
 export interface PackChange { version: string; date?: string; changes: string[] }
@@ -39,7 +41,7 @@ export interface Pack { format: typeof PACK_FORMAT; id: string; name: string; ve
 export interface PackReport { errors: string[]; warnings: string[]; pack?: Pack }
 
 const TOP_FIELDS = ['$schema', 'format', 'id', 'name', 'version', 'author', 'license', 'description', 'registries', 'devices', 'enclosures', 'changelog'];
-const DEV_FIELDS = ['key', 'manufacturer', 'model', 'category', 'tags', 'description', 'kind', 'dimensionsMm', 'weightKg', 'powerW', 'powerMaxW', 'dinModules', 'rackUnits', 'internalLinks', 'placementLayer', 'phaseOrder', 'ports', 'source'];
+const DEV_FIELDS = ['key', 'manufacturer', 'model', 'category', 'tags', 'description', 'kind', 'dimensionsMm', 'weightKg', 'powerW', 'powerMaxW', 'dinModules', 'rackUnits', 'internalLinks', 'placementLayer', 'phaseOrder', 'ports', 'source', 'ext'];
 const PORT_FIELDS = ['key', 'label', 'connector', 'signals', 'direction', 'capacity', 'side', 'note', 'group', 'electrical', 'terminal'];
 const SRC_FIELDS = ['kind', 'ref', 'url', 'note', 'verified', 'hardwareRevision', 'generated'];
 
@@ -242,6 +244,7 @@ export function validatePack(raw: unknown, known: Record<string, RegistryEntry> 
     if (d.placementLayer !== undefined && !['body', 'busbar'].includes(d.placementLayer)) err(`${at}.placementLayer: body lub busbar`);
     if (d.phaseOrder !== undefined && (!Array.isArray(d.phaseOrder) || d.phaseOrder.some((t: unknown) => !isStr(t)))) err(`${at}.phaseOrder: lista torów (np. ["L1","L2","L3"])`);
     if (d.internalLinks !== undefined) validateLinks(d.internalLinks, pk, at, err);
+    if (d.ext !== undefined && (!d.ext || typeof d.ext !== 'object' || Array.isArray(d.ext))) err(`${at}.ext: oczekiwano obiektu`);
   });
   if (missing.size) errors.unshift(`Brakujące wpisy rejestrów (${missing.size}): ${[...missing].sort().join(', ')}. Dodaj je do registries tego pakietu albo do pakietu rejestrów, który jest już wczytany`);
   if (errors.length) return { errors, warnings };
@@ -277,6 +280,7 @@ export function deviceToRevision(pack: Pack, d: PackDevice): DefinitionRevision 
   if (d.source.url) rev.sourceUrl = d.source.url;
   if (d.source.hardwareRevision) rev.hardwareRevision = d.source.hardwareRevision;
   if (d.source.generated) rev.sourceGenerated = true;
+  if (d.ext && Object.keys(d.ext).length) rev.ext = JSON.parse(JSON.stringify(d.ext));
   return rev;
 }
 
@@ -306,6 +310,7 @@ export function revisionToDevice(rev: DefinitionRevision, key: string): PackDevi
   if (typeof rev.powerW === 'number') d.powerW = rev.powerW;
   if (typeof rev.powerMaxW === 'number') d.powerMaxW = rev.powerMaxW;
   if (typeof rev.notes === 'string' && rev.notes) d.description = rev.notes.slice(0, 400);
+  if (rev.ext && typeof rev.ext === 'object' && !Array.isArray(rev.ext)) d.ext = JSON.parse(JSON.stringify(rev.ext));
   return d;
 }
 

@@ -108,6 +108,8 @@ export interface EquipmentInstance {
   workStatus?: 'prepared' | 'laid' | 'connected' | 'labeled' | 'tested';
   crew?: string;
   returnStatus?: 'packed' | 'returned' | 'missing';
+  /** Adres DMX (#26): universe 1–32768, adres 1–512, tryb z ext.gdtf definicji. */
+  dmx?: { universe: number; address: number; mode?: string };
   [k: string]: unknown;
 }
 

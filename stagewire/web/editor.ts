@@ -1,5 +1,7 @@
 // Prototyp edytora diagramu: gest „port → port” (ryzyko R2, IMPLEMENTATION-PLAN). Wyłącznie do pomiaru kosztu interakcji.
 import { openDiff } from './diffUi.ts';
+import { openMvr, dmxFieldHtml, bindDmxField } from './mvrUi.ts';
+import pkgJson from '../package.json' with { type: 'json' };
 import { mobileViewerHtml } from '../src/mobileViewer.ts';
 import { openAssembly } from './assemblyUi.ts';
 import { openAbout } from './about.ts';
@@ -678,6 +680,7 @@ setTitle();
     const n = await saveExport(new TextEncoder().encode(html), 'podglad-mobilny', 'html'); if (n) say(`Zapisano ${n}: otwórz plik na telefonie (tylko odczyt, działa bez sieci)`);
   };
   document.getElementById('b-assembly')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openAssembly({ store, say, saveFile: saveExport, changed: () => { rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); } }); };
+  document.getElementById('b-mvr')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openMvr({ store, say, saveFile: saveExport, version: pkgJson.version, changed: () => { rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); renderCatalog(); } }); };
   document.getElementById('b-diff')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openDiff({ project: () => store.state, say, saveFile: saveExport }); };
   document.getElementById('b-templates')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openTemplates(tplCtx()); };
   document.getElementById('b-newdev')!.onclick = openBuilder; document.getElementById('b-newdev2')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openBuilder(); };
@@ -769,8 +772,9 @@ function renderProps() {
     <button id="p-bulk">Połącz zakres portów…</button>
     <button id="p-trace">Śledź sygnał…</button>
     <button id="p-repl">Zamień urządzenie…</button>
-    ${roomField(id)}<button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
+    ${dmxFieldHtml(store.state, id)}${roomField(id)}<button id="p-del" class="danger">Usuń urządzenie</button>${planApi?.active ? planApi.propsHtml(id) : ''}`;
   bindRoomField(el, id);
+  bindDmxField(el, id, { store, say, changed: () => { revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); } });
   const nm = el.querySelector('#p-name') as HTMLInputElement;
   nm.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); });
   nm.addEventListener('change', () => {

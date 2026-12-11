@@ -168,6 +168,7 @@
         "workStatus": { "enum": ["prepared", "laid", "connected", "labeled", "tested"] },
         "crew": { "type": "string", "maxLength": 60 },
         "returnStatus": { "enum": ["packed", "returned", "missing"] },
+        "dmx": { "type": "object", "required": ["universe", "address"], "additionalProperties": false, "properties": { "universe": { "type": "integer", "minimum": 1, "maximum": 32768 }, "address": { "type": "integer", "minimum": 1, "maximum": 512 }, "mode": { "type": "string", "minLength": 1 } } },
         "mount": {
           "type": "object",
           "required": ["rackId", "uStart", "face", "slot"],
