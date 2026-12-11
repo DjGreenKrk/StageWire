@@ -110,6 +110,8 @@ export interface EquipmentInstance {
   returnStatus?: 'packed' | 'returned' | 'missing';
   /** Adres DMX (#26): universe 1–32768, adres 1–512, tryb z ext.gdtf definicji. */
   dmx?: { universe: number; address: number; mode?: string };
+  /** Zasilanie (#25): rozdzielnica, limit wejścia, fazy i prąd gniazd (src/powerCalc.ts). */
+  power?: { distro?: boolean; inputLimitA?: number; outlets?: Record<Id, { phase?: 'l1' | 'l2' | 'l3' | 'all'; ratedA?: number }> };
   [k: string]: unknown;
 }
 

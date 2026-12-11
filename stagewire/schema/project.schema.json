@@ -169,6 +169,7 @@
         "crew": { "type": "string", "maxLength": 60 },
         "returnStatus": { "enum": ["packed", "returned", "missing"] },
         "dmx": { "type": "object", "required": ["universe", "address"], "additionalProperties": false, "properties": { "universe": { "type": "integer", "minimum": 1, "maximum": 32768 }, "address": { "type": "integer", "minimum": 1, "maximum": 512 }, "mode": { "type": "string", "minLength": 1 } } },
+        "power": { "type": "object", "additionalProperties": false, "properties": { "distro": { "type": "boolean" }, "inputLimitA": { "type": "number", "minimum": 0, "maximum": 10000 }, "outlets": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "properties": { "phase": { "enum": ["l1", "l2", "l3", "all"] }, "ratedA": { "type": "number", "minimum": 0, "maximum": 10000 } } } } } },
         "mount": {
           "type": "object",
           "required": ["rackId", "uStart", "face", "slot"],

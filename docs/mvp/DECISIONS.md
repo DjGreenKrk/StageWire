@@ -641,9 +641,11 @@ Kontekst: pierwsze testy właściciela na prawdziwym projekcie (`projekt2.sw`) w
 
 **Konsekwencje.** Starsze wersje programu nie otworzą projektu 1.3. Porównanie wersji (#22) pokazuje zmiany statusu i ekipy.
 
-## ADR-070: Wspólny silnik obliczeń zasilania StageWire i StageCalc (propozycja, 2026-12-10)
+## ADR-070: Wspólny silnik obliczeń zasilania StageWire i StageCalc (2026-12-10)
 
-**Status: do zatwierdzenia przez właściciela.** Implementacja zaczyna się dopiero po akceptacji (#25). Kierunek „wspólny silnik obliczeń” wybrał właściciel 2026-12-10.
+**Status: zatwierdzone przez właściciela 2026-12-11: pakiet żyje w repozytorium StageCalc (`packages/greencrew_calc`, ADR-040 StageCalc).** Kierunek „wspólny silnik obliczeń” wybrał właściciel 2026-12-10.
+
+**Wdrożenie.** (a) StageCalc PR #8: pakiet, kontrakt, wektory, aplikacja liczy przez pakiet bez zmiany wyników. (b) StageWire: silnik przypięty w `stagewire/vendor/greencrew-calc/` (plik `greencrew_calc.js` z SHA-256, opakowanie modułem ES bez `eval` przez `scripts/wrap-calc.mjs`, bo CSP Tauri nie pozwala na `eval`), mapowanie w `src/powerCalc.ts` (opis w `docs/mvp/CALC-CONTRACT.md`), okno „Obciążenia faz…”, wspólne wektory w Vitest. Ustawienia zasilania instancji w opcjonalnym polu `power` (faza i prąd gniazd, limit wejścia, ręczne oznaczenie rozdzielnicy); format pozostaje 1.3.0-draft. (c) eksport `greencrew-circuits/1`.
 
 **Kontekst.**
 - ADR-035 i Q-25 zakładają, że StageWire i StageCalc nie mogą mieć dwóch niezależnych kalkulatorów obciążeń.

@@ -1,0 +1,9 @@
+{
+  "engineVersion": "0.1.0",
+  "sha256": "7497c489d8c3ddd0406a2af16411761915a8203e5d7765f46aa6df91e8710a6b",
+  "bytes": 78921,
+  "dartSdk": "3.14.3",
+  "source": "DjGreenKrk/StageCalc packages/greencrew_calc",
+  "sourceCommit": "00d2a934ae0d1652d6b556b521c7a36c5cfb2d92",
+  "license": "PolyForm Shield 1.0.0"
+}
