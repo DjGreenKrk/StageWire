@@ -641,6 +641,71 @@ Kontekst: pierwsze testy właściciela na prawdziwym projekcie (`projekt2.sw`) w
 
 **Konsekwencje.** Starsze wersje programu nie otworzą projektu 1.3. Porównanie wersji (#22) pokazuje zmiany statusu i ekipy.
 
+## ADR-070: Wspólny silnik obliczeń zasilania StageWire i StageCalc (2026-12-10)
+
+**Status: zatwierdzone przez właściciela 2026-12-11: pakiet żyje w repozytorium StageCalc (`packages/greencrew_calc`, ADR-040 StageCalc).** Kierunek „wspólny silnik obliczeń” wybrał właściciel 2026-12-10.
+
+**Wdrożenie.** (a) StageCalc PR #8: pakiet, kontrakt, wektory, aplikacja liczy przez pakiet bez zmiany wyników. (b) StageWire: silnik przypięty w `stagewire/vendor/greencrew-calc/` (plik `greencrew_calc.js` z SHA-256, opakowanie modułem ES bez `eval` przez `scripts/wrap-calc.mjs`, bo CSP Tauri nie pozwala na `eval`), mapowanie w `src/powerCalc.ts` (opis w `docs/mvp/CALC-CONTRACT.md`), okno „Obciążenia faz…”, wspólne wektory w Vitest. Ustawienia zasilania instancji w opcjonalnym polu `power` (faza i prąd gniazd, limit wejścia, ręczne oznaczenie rozdzielnicy); format pozostaje 1.3.0-draft. (c) eksport `greencrew-circuits/1`.
+
+**Kontekst.**
+- ADR-035 i Q-25 zakładają, że StageWire i StageCalc nie mogą mieć dwóch niezależnych kalkulatorów obciążeń.
+- StageCalc (Flutter i Dart, Android, Windows, Web, offline-first, Drift) już liczy:
+  - prąd grup i sumy projektu (`ProjectTotalsService`),
+  - obciążenie gniazd i rozdzielnic per faza L1/L2/L3, rekurencyjnie przez rozdzielnice podrzędne (`PowerCalculationService`),
+  - limit wejścia rozdzielnicy: ręczny, z typu złącza albo z sumy gniazd,
+  - prąd z mocy przy 230 V,
+  - udźwig kratownic (`truss_load_service`).
+- StageWire (TypeScript, Tauri i przeglądarka) ma topologię elektryczną (ADR-064), szafy DIN, `powerW` i `powerMaxW` w definicjach oraz bilanse racka (#21), ale nie liczy faz ani gniazd.
+- GC Measurements prowadzi protokoły pomiarów i potrzebuje stałych identyfikatorów obwodów.
+
+**Decyzja.**
+1. **Jedno źródło obliczeń: czysty pakiet Dart `greencrew_calc`.** Pakiet nie zależy od Fluttera, Drift ani PocketBase. Wydziela obecne `ProjectTotalsService`, `PowerCalculationService` i model mocy (`PowerPhase`, `PowerPhaseLoad`, `ConnectorTypes`) z StageCalc, bez zmiany wyników. StageCalc używa pakietu bezpośrednio. StageWire używa tego samego kodu skompilowanego do JavaScript (`dart compile js`, moduł ES z jedną funkcją wejścia).
+2. **Kontrakt danych zamiast współdzielonych klas.** Wejście `greencrew-calc-input/1` i wynik `greencrew-calc-result/1` to wersjonowany JSON ze schematem, opisany w `docs/mvp/CALC-CONTRACT.md`. Wejście zawiera:
+   - rozdzielnice z gniazdami (faza, typ złącza, prąd maks.),
+   - połączenia gniazdo → grupa albo gniazdo → rozdzielnica,
+   - grupy z pozycjami (moc, prąd, masa, ilość, profil 1- lub 3-fazowy).
+
+   Wynik zawiera obciążenie każdego gniazda i rozdzielnicy per faza, limit wejścia i stan (ok, blisko limitu, przekroczenie). Zmiana kontraktu podnosi numer wersji. Obie aplikacje czytają wersję i odrzucają nieznaną wersję główną.
+3. **StageWire buduje wejście ze swojego modelu i nie liczy niczego sam.** Mapowanie:
+   - rozdzielnica = szafa DIN albo urządzenie kategorii „zasilanie” z wyjściowymi portami zasilania,
+   - gniazdo = port zasilania wyjściowy z fazą i prądem znamionowym,
+   - grupa = urządzenia zasilane z danego gniazda (po połączeniach zasilania),
+   - pozycja = urządzenie z `powerW` (prąd przy 230 V, jak w StageCalc).
+
+   Urządzenie bez `powerW` trafia do wyniku jako „bez danych”, nigdy jako 0 W.
+4. **Artefakt w StageWire jest przypięty.** Skompilowany `greencrew_calc.js` z wersją i sumą SHA-256 leży w `stagewire/vendor/greencrew-calc/`. Aktualizacja to osobny PR z różnicą wyników na wektorach testowych.
+5. **Te same wyniki w obu aplikacjach sprawdzają wspólne wektory testowe.** Katalog `test-vectors/` w pakiecie zawiera pary wejście i oczekiwany wynik, w tym przykładowy projekt z rozdzielnicą 32 A 3F, rozdzielnicą podrzędną 16 A i grupą 3-fazową. Testy Dart w StageCalc i Vitest w StageWire uruchamiają te same pliki. Rozbieżność blokuje CI.
+6. **GC Measurements: obwód ma stały identyfikator.** Identyfikatorem jest ID gniazda (portu) z projektu StageWire, a w StageCalc ID gniazda rozdzielnicy. Eksport `greencrew-circuits/1` (JSON, offline) zawiera dla każdego obwodu:
+   - ID i nazwę,
+   - rozdzielnicę i fazę,
+   - zabezpieczenie, jeśli jest znane,
+   - przewidywany prąd z silnika.
+
+   Protokół pomiarów odwołuje się do tego ID. Silnik nie przyjmuje wyników pomiarów; te zostają w GC Measurements.
+7. **Opis wyników.** Każdy widok i raport z obliczeń ma stały dopisek: „Wyniki pomocnicze. Nie zastępują pomiarów, protokołu ani odbioru instalacji przez uprawnioną osobę.”
+
+**Alternatywy odrzucone.**
+- Silnik w TypeScript wywoływany z Fluttera: działa tylko w wersji Web StageCalc, nie na Androidzie i Windows bez osadzonego silnika JS.
+- Rust i WebAssembly z FFI w Flutterze: nowy język i łańcuch budowania w obu projektach, za drogie dla obecnej skali obliczeń.
+- Dwie implementacje sprawdzane wektorami testowymi: to nadal dwa kalkulatory, wbrew ADR-035 i kryterium #25.
+- Wymiana plików, gdzie liczy tylko StageCalc: wybór właściciela był inny. Wspólny kontrakt z pkt 2 i tak umożliwia eksport do StageCalc.
+
+**Kolejność wdrożenia (po akceptacji).**
+- (a) StageCalc: wydzielenie `packages/greencrew_calc`, kontrakt JSON, wektory testowe, bez zmiany wyników w aplikacji.
+- (b) StageWire: adapter, mapowanie z pkt 3, panel obciążeń faz przy szafie i racku, test na wektorach.
+- (c) eksport `greencrew-circuits/1` dla GC Measurements.
+- Kratownice dołączą do silnika później, tą samą drogą.
+
+**Konsekwencje.**
+- Etap (a) to zmiana w repozytorium StageCalc i wymaga zgody na pracę w nim.
+- `dart compile js` dodaje do StageWire zbudowany artefakt (szacunkowo 100–200 kB). Do budowy StageWire SDK Dart nie jest potrzebne, tylko do aktualizacji silnika.
+- Licencja: oba produkty są na PolyForm Shield 1.0.0, więc współdzielenie kodu w rodzinie nie zmienia warunków.
+
+**Pytania do właściciela przed startem.**
+1. Gdzie ma żyć pakiet: w repozytorium StageCalc (`packages/greencrew_calc`) czy w osobnym repozytorium `greencrew-calc`?
+2. Czy pracę w StageCalc (etap a) robię ja, w osobnym PR do StageCalc?
+3. Czy GC Measurements ma już format protokołu, do którego mamy dopasować eksport obwodów?
+
 ## ADR-071: MVR i GDTF: wymiana scen i definicji opraw, adres DMX instancji (2026-12-11)
 
 **Kontekst.** Oświetleniowcy pracują w programach wizualizacji i na konsolach, które wymieniają sceny w MVR i definicje opraw w GDTF (#26). StageWire ma plan sali i urządzenia z portami, ale nie miał adresów DMX ani sposobu przekazania rozmieszczenia opraw.
