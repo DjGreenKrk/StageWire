@@ -1,5 +1,6 @@
 // Prototyp edytora diagramu: gest „port → port” (ryzyko R2, IMPLEMENTATION-PLAN). Wyłącznie do pomiaru kosztu interakcji.
 import { openDiff } from './diffUi.ts';
+import { mobileViewerHtml } from '../src/mobileViewer.ts';
 import { openAssembly } from './assemblyUi.ts';
 import { openAbout } from './about.ts';
 import { createLibBrowser } from './libBrowser.tsx';
@@ -670,6 +671,12 @@ setTitle();
   document.getElementById('b-newel')!.onclick = openElBuilder; document.getElementById('b-newel2')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openElBuilder(); };
   const openPanel = () => openPatchPanel({ library: library as any, say, addToProject: (key, model) => addCatalog(key, model), fonts: pdfFonts, saveFile: saveExport });
   document.getElementById('b-newpp')!.onclick = openPanel;
+  document.getElementById('b-mobile')!.onclick = async () => {
+    document.getElementById('filemenu')?.setAttribute('hidden', '');
+    const jsqrSrc = (await import('jsqr/dist/jsQR.js?raw')).default; // osobny fragment: ładowany tylko przy eksporcie
+    const html = mobileViewerHtml(store.state, { view, jsqr: jsqrSrc }); (window as any).__mobileHtml = html;
+    const n = await saveExport(new TextEncoder().encode(html), 'podglad-mobilny', 'html'); if (n) say(`Zapisano ${n}: otwórz plik na telefonie (tylko odczyt, działa bez sieci)`);
+  };
   document.getElementById('b-assembly')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openAssembly({ store, say, saveFile: saveExport, changed: () => { rebuild(); revalidate(); draw(); renderProps(); autosaver?.notify(); setTitle(); } }); };
   document.getElementById('b-diff')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openDiff({ project: () => store.state, say, saveFile: saveExport }); };
   document.getElementById('b-templates')!.onclick = () => { document.getElementById('filemenu')?.setAttribute('hidden', ''); openTemplates(tplCtx()); };
